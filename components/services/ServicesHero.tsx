@@ -19,7 +19,7 @@ export default function ServicesHero() {
     <section className="relative mx-auto w-full px-[3%] pt-36 pb-20 text-inherit md:pt-[clamp(144px,16vw,290px)] md:pb-[clamp(120px,19vw,340px)]">
       <h1
         aria-label={description}
-        className="w-full text-[clamp(1.7rem,3.8vw,4.25rem)] font-medium leading-[1.04] tracking-[-0.045em]"
+        className="w-full text-[clamp(1.7rem,3.8vw,4.25rem)] font-medium leading-[1.04] tracking-[-0.01em]"
       >
         {words.map((word, index) => (
           <span key={index} aria-hidden="true">

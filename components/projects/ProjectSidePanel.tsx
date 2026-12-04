@@ -327,7 +327,7 @@ export default function ProjectSidePanel({
                 {summary && (
                   <p
                     data-split-summary={cycle === 0 ? "" : undefined}
-                    className="mb-[3.2svh] max-w-[48ch] text-[clamp(18px,1.45vw,25px)] font-medium leading-[1.2] tracking-[-0.015em] uppercase"
+                    className="mb-[3.2svh] max-w-[48ch] text-[clamp(18px,1.45vw,25px)] font-medium leading-[1.2] tracking-[-0.025em] normal-case"
                   >
                     {summary}
                   </p>

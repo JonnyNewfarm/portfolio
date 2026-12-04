@@ -52,7 +52,7 @@ export default function ServicesContact() {
       id="contact"
       className="relative mx-auto w-full px-[3%] pt-24 pb-24 md:pt-[clamp(100px,14vw,250px)] md:pb-[clamp(120px,16vw,290px)]"
     >
-      <div className="text-[clamp(19px,2.1vw,36px)] font-medium leading-[1.17] tracking-[-0.035em]">
+      <div className="text-[clamp(19px,2.1vw,36px)] font-medium leading-[1.17] tracking-[-0.01em]">
         <motion.p
           initial={reducedMotion ? false : { opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}

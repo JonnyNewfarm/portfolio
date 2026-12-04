@@ -39,7 +39,7 @@ export default function ServicesShowcase() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.2 }}
             transition={{ duration: reducedMotion ? 0 : 0.8, ease }}
-            className="grid grid-cols-[32px_minmax(0,1fr)] items-start text-[clamp(18px,2.05vw,36px)] font-medium leading-[1.15] tracking-[-0.035em] md:grid-cols-[repeat(100,minmax(0,1fr))]"
+            className="grid grid-cols-[32px_minmax(0,1fr)] items-start text-[clamp(18px,2.05vw,36px)] font-medium leading-[1.15] tracking-[-0.01em] md:grid-cols-[repeat(100,minmax(0,1fr))]"
           >
             <span className="col-start-1 row-start-1 font-bold tabular-nums md:col-span-[8]">
               {index + 1}

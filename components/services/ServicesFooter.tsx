@@ -82,9 +82,9 @@ export default function ServicesFooter() {
         pt-6
         font-sans
         text-[10px]
-        font-bold
+        font-extrabold
         uppercase
-        md:pb-10
+        md:pb-8
         md:pt-8
         md:text-[clamp(12px,0.95vw,16px)]
       "

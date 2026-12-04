@@ -77,7 +77,6 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
   const firstTarget = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -463,8 +462,7 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
   }, [selected]);
 
   useEffect(() => {
-    if (phase === "open")
-      closeButtonRef.current?.focus({ preventScroll: true });
+    if (phase === "open") dialogRef.current?.focus({ preventScroll: true });
   }, [phase]);
 
   const isProjectOpen = selected !== null;
@@ -534,7 +532,7 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
         <div className="relative h-[15px] md:h-[18px]">
           <h2
             aria-hidden={phase !== "home"}
-            className="absolute -left-2 top-[48px] md:top-[50px] whitespace-nowrap text-[clamp(15px,1.25vw,22px)] font-extrabold uppercase leading-none tracking-[-0.015em]"
+            className="absolute -left-2 top-[48px] md:top-[50px] whitespace-nowrap text-[clamp(15px,1.25vw,22px)] font-bold uppercase leading-none tracking-[-0.015em]"
           >
             Selected work
           </h2>
@@ -628,6 +626,8 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
           ref={dialogRef}
           data-split-blur-dialog
           role="dialog"
+          tabIndex={-1}
+          className="outline-none"
           aria-modal="true"
           aria-labelledby={`split-project-title-${activeProject.slug}`}
           onKeyDown={(event) => {
@@ -643,8 +643,14 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
             );
             const first = focusable[0];
             const last = focusable[focusable.length - 1];
-            if (!first || !last) return;
-            if (event.shiftKey && document.activeElement === first) {
+            if (!first || !last) {
+              event.preventDefault();
+              return;
+            }
+            if (document.activeElement === event.currentTarget) {
+              event.preventDefault();
+              (event.shiftKey ? last : first).focus();
+            } else if (event.shiftKey && document.activeElement === first) {
               event.preventDefault();
               last.focus();
             } else if (!event.shiftKey && document.activeElement === last) {
@@ -656,24 +662,16 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
           <div
             ref={controlsRef}
             data-lenis-prevent
-            className="fixed left-0 top-0 z-[10005] flex w-[41%] items-center justify-between pl-[3.1vw] pr-[1.2vw] py-[3.2svh] text-[clamp(16px,1.35vw,23px)] font-semibold leading-none tracking-[-0.035em]"
+            className="fixed left-0 top-0 z-[10005] flex w-[41%] items-center justify-between pl-[3.1vw] pr-[1.2vw] py-[3.2svh] text-[clamp(16px,1.35vw,23px)] font-semibold leading-none tracking-[-0.015em]"
             style={{
               color: "var(--foreground)",
               opacity: 0,
               visibility: "hidden",
             }}
           >
-            <button
-              ref={closeButtonRef}
-              data-split-close
-              data-project-native-close
-              type="button"
-              aria-label="Close project"
-              onClick={() => closeImage()}
-              className="cursor-pointer rounded-sm outline-none transition-opacity hover:opacity-55 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4"
-            >
+            <span className="shrink-0">
               {String((selected ?? 0) + 1).padStart(2, "0")}
-            </button>
+            </span>
             <span className="shrink-0">{activeProject.year}</span>
           </div>
           <ProjectSplitCover

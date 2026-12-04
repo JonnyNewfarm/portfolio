@@ -1,10 +1,16 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { Inter_Tight } from "next/font/google";
 import { GoogleTagManager } from "@next/third-parties/google";
 
 import "./globals.css";
-import NavbarLayer from "@/components/NavbarLayer";
 import PortfolioShell from "@/components/PortfolioShell";
+
+const interTight = Inter_Tight({
+  subsets: ["latin"],
+  variable: "--font-inter-tight",
+  display: "swap",
+});
 
 const siteUrl = "https://www.jonasnygaard.com";
 
@@ -48,8 +54,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
-      <body>
+    <html lang="en" className={interTight.variable}>
+      <body className={interTight.className}>
         <PortfolioShell>{children}</PortfolioShell>
 
         <GoogleTagManager gtmId="GTM-NX4HM8MZ" />
