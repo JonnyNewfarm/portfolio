@@ -14,10 +14,14 @@ export default async function Home() {
   return (
     <ResponsiveViewport projects={projects}>
       <main data-home-reveal-root className="relative min-h-svh w-full">
-        <HeroIntro />
+        <div data-project-home-ui>
+          <HeroIntro />
+          <PortraitCard />
+          <BottomMeta />
+        </div>
+
         <SelectedWork projects={projects} />
-        <PortraitCard />
-        <BottomMeta />
+
         <HomeReveal />
       </main>
     </ResponsiveViewport>

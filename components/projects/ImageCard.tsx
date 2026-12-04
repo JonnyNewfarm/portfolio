@@ -64,6 +64,14 @@ export default function ImageCard({
   const startPos = useRef(new THREE.Vector3());
   const startRot = useRef(new THREE.Euler());
   const startScale = useRef(1);
+
+  // Capture the return pose once, so closing lands at the true idle pose.
+  const closeStartProgress = useRef<number | null>(null);
+  const closeStartPos = useRef(new THREE.Vector3());
+  const closeStartRot = useRef(new THREE.Euler());
+  const closeStartScale = useRef(1);
+  // Keep hover from lifting the card again as the dialog unmounts.
+  const hoverLockedAfterClose = useRef(false);
   const titleStart = useRef({
     x: 0,
     y: 0,
@@ -114,12 +122,21 @@ export default function ImageCard({
     };
   }, [id, hits, pointers]);
 
+  useEffect(() => {
+    const unlockHover = (event: PointerEvent) => {
+      if (event.movementX !== 0 || event.movementY !== 0) {
+        hoverLockedAfterClose.current = false;
+      }
+    };
+    window.addEventListener("pointermove", unlockHover, { passive: true });
+    return () => window.removeEventListener("pointermove", unlockHover);
+  }, []);
+
   useFrame((state, rawDt) => {
     const root = group.current;
     if (!root) return;
     const dt = Math.min(rawDt, 0.05);
     const isSelected = selected === index;
-    const isHovered = selected === null && hovered === id;
     const title = titles.current.get(index);
 
     if (!initialized.current) {
@@ -130,6 +147,8 @@ export default function ImageCard({
     }
 
     if (isSelected && !wasSelected.current) {
+      closeStartProgress.current = null;
+      hoverLockedAfterClose.current = false;
       startPos.current.copy(root.position);
       startRot.current.copy(root.rotation);
       startScale.current = root.scale.x;
@@ -150,7 +169,22 @@ export default function ImageCard({
         pitch: root.rotation.x,
       };
     }
+    if (!isSelected && wasSelected.current) {
+      // GSAP may complete between render frames. Ensure the first idle
+      // frame starts at exactly the same pose as the closing endpoint.
+      root.position.set(homeX, config.y, config.z);
+      root.rotation.set(0, restYaw, config.roll);
+      root.scale.setScalar(1);
+      previous.current.copy(root.position);
+      hoverValue.current = 0;
+      pointerSmooth.current.set(0, 0);
+      velocity.current.set(0, 0);
+      hoverLockedAfterClose.current = true;
+      closeStartProgress.current = null;
+    }
     wasSelected.current = isSelected;
+    const isHovered =
+      selected === null && hovered === id && !hoverLockedAfterClose.current;
 
     hoverValue.current = THREE.MathUtils.damp(
       hoverValue.current,
@@ -193,15 +227,54 @@ export default function ImageCard({
           rect.width,
         );
         const t = smoothstep(progress.current.value);
-        root.position.copy(startPos.current).lerp(pos, t);
-        root.scale.setScalar(
-          THREE.MathUtils.lerp(startScale.current, scale, t),
-        );
-        root.rotation.set(
-          THREE.MathUtils.lerp(startRot.current.x, 0, t),
-          THREE.MathUtils.lerp(startRot.current.y, 0, t),
-          0,
-        );
+        // Keep the return path latched until React has cleared selected.
+        // closing.current can become false one frame earlier.
+        if (closing.current || closeStartProgress.current !== null) {
+          if (closeStartProgress.current === null) {
+            // Reconstruct the opening path at its current progress. This
+            // also supports closing before the opening has completed.
+            closeStartProgress.current = progress.current.value;
+            closeStartPos.current.copy(startPos.current).lerp(pos, t);
+            closeStartScale.current = THREE.MathUtils.lerp(
+              startScale.current,
+              scale,
+              t,
+            );
+            closeStartRot.current.set(
+              THREE.MathUtils.lerp(startRot.current.x, 0, t),
+              THREE.MathUtils.lerp(startRot.current.y, 0, t),
+              0,
+            );
+          }
+
+          const start = closeStartProgress.current;
+          const returnT =
+            start > 0.0001 ? smoothstep(progress.current.value / start) : 0;
+
+          // Return directly to the normal home pose, not the hover pose.
+          root.position
+            .set(homeX, config.y, config.z)
+            .lerp(closeStartPos.current, returnT);
+          root.scale.setScalar(
+            THREE.MathUtils.lerp(1, closeStartScale.current, returnT),
+          );
+          root.rotation.set(
+            THREE.MathUtils.lerp(0, closeStartRot.current.x, returnT),
+            THREE.MathUtils.lerp(restYaw, closeStartRot.current.y, returnT),
+            THREE.MathUtils.lerp(config.roll, closeStartRot.current.z, returnT),
+          );
+        } else {
+          // Opening is unchanged.
+          root.position.copy(startPos.current).lerp(pos, t);
+          root.scale.setScalar(
+            THREE.MathUtils.lerp(startScale.current, scale, t),
+          );
+          root.rotation.set(
+            THREE.MathUtils.lerp(startRot.current.x, 0, t),
+            THREE.MathUtils.lerp(startRot.current.y, 0, t),
+            0,
+          );
+        }
         root.visible = handoff.current.value < 0.999;
       }
     } else {
@@ -248,6 +321,21 @@ export default function ImageCard({
       root.scale.setScalar(
         THREE.MathUtils.damp(root.scale.x, 1 + lift * 0.025, 9, dt),
       );
+    }
+
+    // At the endpoint no leftover shader motion should survive the handoff.
+    if (
+      isSelected &&
+      (closing.current || closeStartProgress.current !== null) &&
+      progress.current.value <= 0.0001
+    ) {
+      root.position.set(homeX, config.y, config.z);
+      root.rotation.set(0, restYaw, config.roll);
+      root.scale.setScalar(1);
+      previous.current.copy(root.position);
+      velocity.current.set(0, 0);
+      pointerSmooth.current.set(0, 0);
+      hoverValue.current = 0;
     }
 
     const vx = (root.position.x - previous.current.x) / Math.max(dt, 0.001);
