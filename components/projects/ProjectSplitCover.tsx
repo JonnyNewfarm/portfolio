@@ -97,18 +97,17 @@ export default function ProjectSplitCover({
   onReady: () => void;
 }) {
   const src = project.images[0];
+  const liveUrl = project.liveUrl?.trim();
 
   useEffect(() => {
     if (!src) onReady();
   }, [src, onReady]);
 
   return (
-    <div
-      className="pointer-events-none fixed inset-0 z-[10003]"
-      aria-hidden="true"
-    >
+    <div className="pointer-events-none fixed inset-0 z-[10003]">
       {src && (
         <Canvas
+          aria-hidden="true"
           orthographic
           frameloop={moving ? "always" : "demand"}
           camera={{ position: [0, 0, 10], zoom: 1, near: 0.1, far: 100 }}
@@ -140,10 +139,30 @@ export default function ProjectSplitCover({
         <div
           data-split-cover-meta
           style={{ color: "var(--foreground)" }}
-          className="absolute inset-x-0 bottom-[3.2svh] flex items-end justify-between gap-4 overflow-hidden px-[3.1vw] text-[clamp(15px,1.25vw,22px)] font-semibold uppercase leading-tight tracking-[-0.015em]"
+          className="absolute inset-x-0 bottom-[3.2svh] flex items-end justify-between gap-4 overflow-hidden pl-[3.1vw] pr-[1.2vw] text-[clamp(15px,1.25vw,22px)] font-semibold uppercase leading-tight tracking-[-0.015em]"
         >
           <span>{project.title}</span>
-          <span className="shrink-0">{project.year}</span>
+          {liveUrl && (
+            <a
+              data-project-live-link
+              href={liveUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group pointer-events-auto inline-flex shrink-0 normal-case items-center gap-1 rounded-sm underline decoration-1 underline-offset-4 outline-none transition-opacity hover:opacity-55 focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1"
+            >
+              View live
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                className="size-[0.85em] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                aria-hidden="true"
+              >
+                <path d="M5 19 19 5M9 5h10v10" />
+              </svg>
+            </a>
+          )}
         </div>
       </div>
     </div>

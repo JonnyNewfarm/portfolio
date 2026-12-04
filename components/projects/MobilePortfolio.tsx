@@ -2,19 +2,62 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 
 import type { Project } from "@/sanity/getProjects";
 import SmoothScroll from "../services/ServicesSmoothScroll";
 
-const LINKEDIN_URL = "https://www.linkedin.com/in/jonas-nygaard-0aa767366";
-const GITHUB_URL = "https://github.com/JonnyNewfarm";
+import ServicesFooter from "../services/ServicesFooter";
+
+const ease = [0.16, 1, 0.3, 1] as const;
+
+function RevealWords({ text, delay = 0 }: { text: string; delay?: number }) {
+  const reducedMotion = useReducedMotion();
+  const words = text.split(/\s+/);
+
+  return (
+    <>
+      <span className="sr-only">{text}</span>
+      <span aria-hidden="true">
+        {words.map((word, index) => (
+          <span key={index}>
+            <span className="inline-block overflow-hidden align-top pb-[0.13em] -mb-[0.13em]">
+              <motion.span
+                className="inline-block"
+                initial={reducedMotion ? false : { y: "115%" }}
+                animate={{ y: "0%" }}
+                transition={{
+                  duration: reducedMotion ? 0 : 0.65,
+                  delay: reducedMotion ? 0 : delay + index * 0.018,
+                  ease,
+                }}
+              >
+                {word}
+              </motion.span>
+            </span>
+            {index < words.length - 1 ? " " : null}
+          </span>
+        ))}
+      </span>
+    </>
+  );
+}
 
 function MobilePortrait() {
+  const reducedMotion = useReducedMotion();
+
   return (
-    <figure className="mt-10 flex justify-end">
-      <div className="w-[min(48vw,230px)]">
-        <img
+    <figure className="mt-[17vw] flex justify-end">
+      <div className="w-[40vw]">
+        <motion.img
+          initial={reducedMotion ? false : { clipPath: "inset(100% 0 0 0)" }}
+          animate={{ clipPath: "inset(0% 0 0 0)" }}
+          transition={{
+            duration: reducedMotion ? 0 : 0.95,
+            delay: reducedMotion ? 0 : 0.24,
+            ease,
+          }}
           src="/portrait.jpg"
           alt="Portrait of Jonas Nygaard"
           width={800}
@@ -24,9 +67,8 @@ function MobilePortrait() {
           className="block aspect-[4/5] w-full object-cover"
         />
 
-        <figcaption className="mt-3 flex items-center justify-between gap-3 font-bueno text-[11px] font-bold uppercase leading-none">
-          <span>PORTRAIT / 2026</span>
-          <span>AGE / 30</span>
+        <figcaption className="mt-2 font-sans text-[10px] font-bold uppercase leading-none">
+          PORTFOLIO 2026
         </figcaption>
       </div>
     </figure>
@@ -34,19 +76,35 @@ function MobilePortrait() {
 }
 
 function MobileHome({ projects }: { projects: Project[] }) {
+  const reducedMotion = useReducedMotion();
+
   return (
     <main className="min-h-svh overflow-x-hidden">
-      <section className="px-[5vw] pt-[clamp(80px,11svh,140px)]">
-        <p className="mb-5 font-sans invisible text-[10px] font-medium uppercase tracking-[0.12em] opacity-60">
-          Independent designer & developer
-        </p>
-
-        <h1 className="font-bueno text-[clamp(34px,9vw,68px)] font-bold uppercase leading-[0.98] tracking-[-0.025em]">
-          <span className="block">DESIGNER &amp;</span>
-          <span className="block">DEVELOPER</span>
-          <span className="mt-2 block">CRAFTING</span>
-          <span className="block">INTERACTIVE</span>
-          <span className="block">EXPERIENCES.</span>
+      <section className="pt-[clamp(96px,26vw,150px)]">
+        <h1 className="px-[3.5vw] font-sans text-[clamp(21px,7.2vw,38px)] font-bold uppercase leading-[1.18] tracking-[-0.045em]">
+          {[
+            "DESIGNER & DEVELOPER",
+            "CRAFTING INTERACTIVE",
+            "DIGITAL EXPERIENCES",
+          ].map((line, index) => (
+            <span
+              key={line}
+              className="block overflow-hidden pb-[0.13em] -mb-[0.13em]"
+            >
+              <motion.span
+                className="block"
+                initial={reducedMotion ? false : { y: "115%" }}
+                animate={{ y: "0%" }}
+                transition={{
+                  duration: reducedMotion ? 0 : 0.75,
+                  delay: reducedMotion ? 0 : 0.1 + index * 0.085,
+                  ease,
+                }}
+              >
+                {line}
+              </motion.span>
+            </span>
+          ))}
         </h1>
 
         <MobilePortrait />
@@ -55,16 +113,14 @@ function MobileHome({ projects }: { projects: Project[] }) {
       <section
         id="selected-work"
         aria-label="Selected work"
-        className="px-[5vw] pb-20 pt-20"
+        className="px-[3%] pb-20 pt-[29vw]"
       >
-        <div className="mb-8 flex items-center justify-between pb-4">
-          <h2 className="font-bueno text-[18px] font-bold uppercase">
-            SELECTED WORK / {String(projects.length).padStart(2, "0")}
-          </h2>
-        </div>
+        <h2 className="mb-4 font-sans text-[11px] font-bold uppercase leading-none">
+          SELECTED WORK
+        </h2>
 
-        <div className="flex flex-col gap-16">
-          {projects.map((project, index) => (
+        <div className="flex flex-col gap-12">
+          {projects.map((project) => (
             <Link
               key={project.slug}
               href={`/projects/${project.slug}`}
@@ -79,249 +135,123 @@ function MobileHome({ projects }: { projects: Project[] }) {
                   loading="lazy"
                   decoding="async"
                   draggable={false}
-                  className="block h-auto w-full"
+                  className="block aspect-[4/5] w-full object-cover"
                 />
               </div>
 
-              <div className="mt-5 flex items-start justify-between gap-4">
-                <div className="min-w-0">
-                  <p className="mb-3 font-sans text-[10px] font-medium uppercase tracking-[0.1em] opacity-60">
-                    {String(index + 1).padStart(2, "0")}
-                    {" / "}
-                    {project.category}
-                  </p>
-
-                  <h3 className="font-bueno text-[clamp(23px,6.2vw,36px)] font-bold uppercase leading-none">
-                    {project.title}
-                  </h3>
-                </div>
-
-                <span className="shrink-0 font-sans text-[11px] font-medium">
-                  {project.year}
-                </span>
+              <div className="mt-3 flex items-start justify-between gap-4 font-sans text-[clamp(12px,3.5vw,18px)] font-bold uppercase leading-none">
+                <h3 className="min-w-0">{project.title}</h3>
+                <span className="shrink-0">{project.year}</span>
               </div>
             </Link>
           ))}
         </div>
       </section>
 
-      <footer className="border-t border-current/20 px-[5vw] pb-8 pt-6 font-sans text-[10px] font-bold uppercase">
-        <div className="flex items-center justify-between gap-4">
-          <span>OSLO, NORWAY</span>
-          <span>© 2026 JONAS NYGAARD</span>
-        </div>
-
-        <nav
-          aria-label="Social links"
-          className="mt-6 flex items-center justify-end gap-2"
-        >
-          <a
-            href={LINKEDIN_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="transition-opacity duration-200 hover:opacity-50"
-          >
-            LINKEDIN
-          </a>
-
-          <span className="">/</span>
-
-          <a
-            href={GITHUB_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="transition-opacity duration-200 hover:opacity-50"
-          >
-            GITHUB
-          </a>
-        </nav>
-      </footer>
+      <ServicesFooter />
     </main>
   );
 }
 
-function MobileProjectDetail({
-  project,
-  index,
-}: {
-  project: Project;
-  index: number;
-}) {
-  const [navVisible, setNavVisible] = useState(true);
+function MobileProjectDetail({ project }: { project: Project }) {
+  const intro =
+    project.intro === project.intro.toUpperCase()
+      ? project.intro
+          .toLowerCase()
+          .replace(
+            /(^|[.!?]\s+)(\p{L})/gu,
+            (_, prefix, letter) => prefix + letter.toUpperCase(),
+          )
+          .replace(/\bwebgl\b/g, "WebGL")
+          .replace(/\bi\b/g, "I")
+      : project.intro;
 
-  useEffect(() => {
-    let lastScrollY = Math.max(0, window.scrollY);
-    let frame = 0;
-
-    const onScroll = () => {
-      if (frame) return;
-
-      frame = window.requestAnimationFrame(() => {
-        const scrollY = Math.max(0, window.scrollY);
-        const direction = scrollY - lastScrollY;
-
-        if (scrollY < 80) {
-          setNavVisible(true);
-        } else if (Math.abs(direction) > 3) {
-          setNavVisible(direction < 0);
-        }
-
-        lastScrollY = scrollY;
-        frame = 0;
-      });
-    };
-
-    window.addEventListener("scroll", onScroll, { passive: true });
-
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.cancelAnimationFrame(frame);
-    };
-  }, [index]);
+  const credits = [
+    { label: "Design", value: project.design },
+    { label: "Dev", value: project.dev },
+    { label: "Year", value: project.year },
+  ];
 
   return (
-    <main className="min-h-svh bg-[#181716] text-[#e7e3dd]">
-      {/* Hides when scrolling down; returns when scrolling up. */}
-      <header
-        className="fixed inset-x-0 top-0 z-50 flex items-center justify-between gap-4 bg-[#181716]/60 px-[5vw] pb-5 pt-[calc(env(safe-area-inset-top)+1.25rem)] backdrop-blur-md transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
-        style={{
-          transform: navVisible
-            ? "translate3d(0,0,0)"
-            : "translate3d(0,-110%,0)",
-          pointerEvents: navVisible ? "auto" : "none",
-        }}
-      >
-        <Link
-          href="/#selected-work"
-          aria-label="Back to selected work"
-          className="inline-flex items-center gap-2 font-bueno text-[13px] font-bold uppercase leading-none transition-opacity hover:opacity-60"
-        >
-          <svg
-            aria-hidden="true"
-            width="19"
-            height="19"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M19 12H5m0 0 6-6m-6 6 6 6" />
-          </svg>
-          BACK
-        </Link>
-
-        <span className="whitespace-nowrap font-sans text-[10px] font-medium uppercase tracking-[0.12em]">
-          PORTFOLIO / {String(index + 1).padStart(2, "0")}
-        </span>
-      </header>
-
-      <section className="px-[5vw] pb-12 pt-[clamp(130px,17svh,185px)]">
-        <h1 className="max-w-[90vw] font-bueno text-[clamp(40px,12vw,76px)] font-bold uppercase leading-[0.95] tracking-[-0.025em]">
-          {project.title}
+    <main className="min-h-svh overflow-x-hidden text-inherit">
+      {/* PROJECT INTRO */}
+      <section className="px-[4vw] pt-[clamp(88px,24vw,128px)] pb-[9vw]">
+        <h1 className="font-sans text-[clamp(24px,7.2vw,34px)] font-bold uppercase leading-[1.05] tracking-[-0.045em]">
+          <RevealWords text={project.title} delay={0.08} />
         </h1>
 
-        <p className="mt-10 max-w-[550px] font-sans text-[clamp(16px,4.2vw,20px)] font-medium leading-[1.35]">
-          {project.intro}
+        <p
+          className="mt-4 max-w-[85%] font-sans text-[clamp(16px,4.8vw,22px)] font-medium normal-case! leading-[1.18] tracking-[-0.035em]"
+          style={{ textTransform: "none" }}
+        >
+          <RevealWords text={intro} delay={0.2} />
         </p>
-
-        <div className="mt-12 grid grid-cols-3 gap-3 border-t border-white/20 pt-5">
-          {[
-            {
-              label: "Development",
-              value: project.dev,
-            },
-            {
-              label: "Design",
-              value: project.design,
-            },
-            {
-              label: "Year",
-              value: project.year,
-            },
-          ].map((item) => (
-            <div key={item.label} className="min-w-0">
-              <p className="font-sans text-[9px] uppercase tracking-[0.08em] text-white/50">
-                {item.label}:
-              </p>
-
-              <p className="mt-2 font-sans text-[11px] leading-[1.4]">
-                {item.value}
-              </p>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-12 max-w-[550px]">
-          <p className="mb-3 font-sans text-[10px] font-medium uppercase tracking-[0.1em]">
-            THE PROJECT:
-          </p>
-
-          <p className="font-sans text-[13px] leading-[1.7] text-white/70">
-            {project.description}
-          </p>
-        </div>
       </section>
 
+      {/* ALL PROJECT IMAGES */}
       <section
         aria-label={`${project.title} gallery`}
-        className="flex flex-col gap-10 pb-16"
+        className="flex flex-col gap-[3.5vw] px-[4vw]"
       >
         {project.images.map((src, imageIndex) => (
           <figure key={`${src}-${imageIndex}`} className="w-full">
-            <div className="px-[5vw]">
-              <img
-                src={src}
-                alt={`${project.title}, image ${imageIndex + 1}`}
-                width={1200}
-                height={1500}
-                loading={imageIndex === 0 ? "eager" : "lazy"}
-                decoding="async"
-                draggable={false}
-                className="block h-auto w-full"
-              />
-            </div>
-
-            <figcaption className="mt-3 flex items-center justify-between px-[5vw] font-sans text-[10px] uppercase text-white/55">
-              <span>{project.title}</span>
-
-              <span>
-                {String(imageIndex + 1).padStart(2, "0")}
-                {" / "}
-                {String(project.images.length).padStart(2, "0")}
-              </span>
-            </figcaption>
+            <img
+              src={src}
+              alt={`${project.title}, image ${imageIndex + 1}`}
+              loading={imageIndex === 0 ? "eager" : "lazy"}
+              decoding="async"
+              draggable={false}
+              className={
+                imageIndex === 0
+                  ? "block aspect-[4/5] w-full object-cover"
+                  : "block h-auto w-full"
+              }
+            />
           </figure>
         ))}
       </section>
 
-      {project.liveUrl.trim() && (
-        <footer className="border-t border-white/20 px-[5vw] pb-[calc(env(safe-area-inset-bottom)+2.5rem)] pt-9">
+      {/* CREDITS + LIVE LINK */}
+      <section className="px-[6vw] pt-[11vw] pb-[calc(40vw+env(safe-area-inset-bottom))] font-sans">
+        <dl className="flex flex-col gap-[5vw] text-[clamp(12px,3.6vw,16px)] font-medium leading-[1.3]">
+          {credits.map((item) => (
+            <div
+              key={item.label}
+              className="flex items-start justify-between gap-4"
+            >
+              <dt>{item.label}</dt>
+              <dd className="min-w-0 text-right">{item.value}</dd>
+            </div>
+          ))}
+        </dl>
+
+        {project.liveUrl.trim() && (
           <a
             href={project.liveUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="group flex w-full items-center justify-between gap-4 font-bueno text-[clamp(20px,5.7vw,28px)] font-bold uppercase leading-none transition-opacity hover:opacity-65"
+            className="group mt-[10vw] inline-flex w-fit items-center gap-2 text-[clamp(23px,7vw,32px)] font-bold uppercase leading-none tracking-[-0.04em] transition-opacity hover:opacity-65"
           >
-            <span>VIEW LIVE PROJECT</span>
+            LIVE LINK
             <svg
               aria-hidden="true"
-              width="27"
-              height="27"
+              width="20"
+              height="20"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.5"
+              strokeWidth="2.5"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="shrink-0 transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1"
+              className="shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
             >
               <path d="M5 19 19 5M8 5h11v11" />
             </svg>
           </a>
-        </footer>
-      )}
+        )}
+      </section>
+
+      <ServicesFooter />
     </main>
   );
 }
@@ -344,12 +274,9 @@ export default function MobilePortfolio({ projects }: { projects: Project[] }) {
   return (
     <SmoothScroll>
       {projectIndex >= 0 ? (
-        <MobileProjectDetail
-          project={projects[projectIndex]}
-          index={projectIndex}
-        />
+        <MobileProjectDetail key={pathname} project={projects[projectIndex]} />
       ) : (
-        <MobileHome projects={projects} />
+        <MobileHome key={pathname} projects={projects} />
       )}
     </SmoothScroll>
   );

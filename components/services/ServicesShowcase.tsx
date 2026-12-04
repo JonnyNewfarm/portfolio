@@ -1,339 +1,58 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import dynamic from "next/dynamic";
-import Image from "next/image";
-import { motion, useInView, useReducedMotion } from "framer-motion";
-
-type Service = {
-  id: string;
-  description: string;
-  image: string;
-  alt: string;
-};
+import { motion, useReducedMotion } from "framer-motion";
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
-const IMAGE_TRIGGER = 0.62;
-
-const IMAGES = [
-  "/work/services-6.jpg",
-  "/work/services-9.jpg",
-  "/work/services-3.mp4",
-];
-
-const ServicesImageTransition = dynamic(
-  () => import("./ServicesImageTransition"),
-  {
-    ssr: false,
-  },
-);
-
-const services: Service[] = [
+const services = [
   {
     id: "web-design",
+    title: "WEB DESIGN",
     description:
       "Distinctive digital experiences shaped around your identity. Thoughtful layouts, bold typography and carefully crafted interfaces that make an impression.",
-    image: IMAGES[0],
-    alt: "Kerimov Designs website",
   },
   {
     id: "web-development",
+    title: "WEB DEVELOPMENT",
     description:
       "Custom websites built from the ground up. Responsive, performant and developed with modern technologies to create seamless digital experiences.",
-    image: IMAGES[1],
-    alt: "Calero Studio website",
   },
   {
     id: "animations",
+    title: "ANIMATION",
     description:
       "Motion brings digital experiences to life. From subtle interactions to expressive animations and immersive WebGL experiences.",
-    image: IMAGES[2],
-    alt: "Interactive animation project",
   },
 ];
 
 export default function ServicesShowcase() {
-  const sectionRef = useRef<HTMLElement | null>(null);
-
-  const desktopMediaRef = useRef<HTMLDivElement | null>(null);
-
-  const textRefs = useRef<(HTMLParagraphElement | null)[]>([]);
-
-  const activeIndexRef = useRef(0);
-
-  const [activeIndex, setActiveIndex] = useState(0);
-
-  const sectionVisible = useInView(sectionRef, {
-    amount: 0,
-  });
-
-  const desktopMediaVisible = useInView(desktopMediaRef, {
-    once: true,
-    amount: 0,
-    margin: "0px 0px 500px 0px",
-  });
-
-  useEffect(() => {
-    if (!sectionVisible) return;
-
-    let frame = 0;
-
-    const update = () => {
-      frame = 0;
-
-      const triggerY = window.innerHeight * IMAGE_TRIGGER;
-
-      let nextIndex = 0;
-
-      textRefs.current.forEach((element, index) => {
-        if (!element) return;
-
-        const top = element.getBoundingClientRect().top;
-
-        if (top <= triggerY) {
-          nextIndex = index;
-        }
-      });
-
-      if (nextIndex !== activeIndexRef.current) {
-        activeIndexRef.current = nextIndex;
-        setActiveIndex(nextIndex);
-      }
-    };
-
-    const schedule = () => {
-      if (frame) return;
-
-      frame = requestAnimationFrame(update);
-    };
-
-    update();
-
-    window.addEventListener("scroll", schedule, {
-      passive: true,
-    });
-
-    window.addEventListener("resize", schedule);
-
-    return () => {
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-
-      if (frame) {
-        cancelAnimationFrame(frame);
-      }
-    };
-  }, [sectionVisible]);
-
-  return (
-    <section
-      ref={sectionRef}
-      id="services"
-      className="
-        relative
-        w-full
-        overflow-visible
-        px-[3%]
-      "
-    >
-      <div
-        className="
-          mx-auto
-          grid
-          w-full
-          max-w-[1800px]
-          grid-cols-1
-          items-stretch
-          overflow-visible
-          lg:grid-cols-[minmax(0,1fr)_500px]
-          lg:gap-12
-          xl:grid-cols-[minmax(0,1fr)_650px]
-        "
-      >
-        {/* TEXT + MOBILE MEDIA */}
-        <div className="min-w-0 lg:pb-[38svh]">
-          {services.map((service, index) => (
-            <article
-              key={service.id}
-              id={service.id}
-              className="
-                relative
-                flex
-                w-full
-                flex-col
-                justify-center
-                gap-12
-                py-20
-                lg:min-h-[115svh]
-                lg:last:min-h-[140svh]
-                lg:gap-0
-                lg:py-16
-              "
-            >
-              <ServiceText
-                service={service}
-                active={activeIndex === index}
-                textRef={(element) => {
-                  textRefs.current[index] = element;
-                }}
-              />
-
-              {/* MOBILE / TABLET — NO REVEAL ANIMATION */}
-              <div
-                className="
-                  flex
-                  w-full
-                  justify-end
-                  lg:hidden
-                "
-              >
-                <MobileMedia src={service.image} alt={service.alt} />
-              </div>
-            </article>
-          ))}
-        </div>
-
-        {/* DESKTOP STICKY IMAGE / VIDEO */}
-        <div
-          className="
-            relative
-            z-10
-            hidden
-            min-w-0
-            self-stretch
-            overflow-visible
-            lg:block
-          "
-        >
-          <div
-            className="
-              sticky
-              top-[13svh]
-              flex
-              h-[74svh]
-              w-full
-              items-center
-              justify-end
-              overflow-visible
-            "
-          >
-            <div
-              ref={desktopMediaRef}
-              className="
-                relative
-                aspect-[4/4.7]
-                w-full
-                max-w-[320px]
-                overflow-visible
-                xl:max-w-[440px]
-              "
-              role="img"
-              aria-label={services[activeIndex].alt}
-            >
-              {desktopMediaVisible && (
-                <ServicesImageTransition activeIndex={activeIndex} />
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-// --------------------------------------------------
-// SERVICE TEXT
-// --------------------------------------------------
-
-function ServiceText({
-  service,
-  active,
-  textRef,
-}: {
-  service: Service;
-  active: boolean;
-  textRef: (element: HTMLParagraphElement | null) => void;
-}) {
   const reducedMotion = useReducedMotion();
 
   return (
-    <motion.p
-      ref={textRef}
-      initial={false}
-      animate={{
-        opacity: reducedMotion || active ? 1 : 0.65,
-      }}
-      transition={{
-        opacity: {
-          duration: reducedMotion ? 0 : 0.5,
-          ease,
-        },
-      }}
-      className="
-        max-w-[740px]
-        text-[clamp(1.35rem,2.5vw,2.4rem)]
-        font-medium
-        leading-[1.4]
-        tracking-[-0.04em]
-      "
-    >
-      {service.description}
-    </motion.p>
-  );
-}
-
-function MobileMedia({ src, alt }: { src: string; alt: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-
-  const isVideo = src.endsWith(".mp4");
-
-  const inViewport = useInView(ref, {
-    amount: 0.1,
-  });
-
-  useEffect(() => {
-    if (!isVideo) return;
-
-    const video = videoRef.current;
-    if (!video) return;
-
-    if (inViewport) {
-      video.play().catch(() => {});
-    } else {
-      video.pause();
-    }
-  }, [isVideo, inViewport]);
-
-  return (
-    <div
-      ref={ref}
-      className="
-        w-[72vw]
-        max-w-[380px]
-      "
-    >
-      {isVideo ? (
-        <video
-          ref={videoRef}
-          src={src}
-          muted
-          loop
-          playsInline
-          preload="metadata"
-          aria-label={alt}
-          className="block h-auto w-full"
-        />
-      ) : (
-        <img
-          src={src}
-          alt={alt}
-          loading="lazy"
-          decoding="async"
-          className="block h-auto w-full"
-        />
-      )}
-    </div>
+    <section id="services" className="mx-auto w-full px-[3%]">
+      <div className="flex flex-col gap-8 md:gap-[clamp(10px,0.9vw,18px)]">
+        {services.map((service, index) => (
+          <motion.article
+            key={service.id}
+            id={service.id}
+            initial={reducedMotion ? false : { opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: reducedMotion ? 0 : 0.8, ease }}
+            className="grid grid-cols-[32px_minmax(0,1fr)] items-start text-[clamp(18px,2.05vw,36px)] font-medium leading-[1.15] tracking-[-0.035em] md:grid-cols-[repeat(100,minmax(0,1fr))]"
+          >
+            <span className="col-start-1 row-start-1 font-bold tabular-nums md:col-span-[8]">
+              {index + 1}
+            </span>
+            <h2 className="col-start-2 row-start-1 min-w-0 font-bold md:col-start-[23] md:col-end-[81]">
+              {service.title}
+            </h2>
+            <p className="col-start-2 row-start-2 ml-4 min-w-0 md:ml-0 md:col-start-[27] md:col-end-[81]">
+              {service.description}
+            </p>
+          </motion.article>
+        ))}
+      </div>
+    </section>
   );
 }

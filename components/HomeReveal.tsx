@@ -106,7 +106,7 @@ export default function HomeReveal() {
 
     if (mediaTargets.length) {
       gsap.set(mediaTargets, {
-        y: isMobile ? 45 : 85,
+        y: isMobile ? 45 : workFallback ? 0 : 85,
         autoAlpha: 0,
       });
     }
