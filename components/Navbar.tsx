@@ -101,7 +101,7 @@ export default function Navbar() {
         w-full
         px-3
         pt-5
-        sm:px-5
+        md:px-5
         lg:px-[20px]
         lg:pt-[20px]
       "
@@ -109,17 +109,20 @@ export default function Navbar() {
       <nav
         aria-label="Main navigation"
         className="
-          flex
+          grid
           w-full
+          grid-cols-6
           items-start
-          justify-between
           gap-x-3
           whitespace-nowrap
 
           font-semibold
-          text-[clamp(11px,3vw,14px)]
+          text-[clamp(11px,3.5vw,14px)]
           leading-[1.2]
           tracking-[-0.025em]
+
+          md:flex
+          md:justify-between
 
           lg:grid
           lg:grid-cols-12
@@ -127,10 +130,13 @@ export default function Navbar() {
           lg:text-[clamp(16px,1.25vw,22px)]
         "
       >
-        {/* NAME — COLUMN 1 */}
+        {/* NAME */}
 
         <div
           className="
+            col-start-1
+            col-span-3
+            row-start-1
             flex
             flex-col
             items-start
@@ -144,7 +150,7 @@ export default function Navbar() {
           </Link>
         </div>
 
-        {/* SERVICES — COLUMN 4 */}
+        {/* SERVICES */}
 
         <div
           className="
@@ -163,14 +169,14 @@ export default function Navbar() {
           <IntroText>Motion design</IntroText>
         </div>
 
-        {/* SOCIALS — COLUMN 7 */}
+        {/* SOCIALS */}
 
         <div
           className="
             hidden
             items-start
             gap-x-3
-            sm:flex
+            md:flex
             lg:col-start-7
             lg:col-span-3
             lg:row-start-1
@@ -206,11 +212,14 @@ export default function Navbar() {
           </a>
         </div>
 
-        {/* THEME — COLUMN 10 */}
+        {/* THEME */}
 
         <div
           aria-label="Color theme"
           className="
+            col-start-4
+            col-span-2
+            row-start-1
             flex
             items-start
             lg:col-start-10
@@ -257,12 +266,15 @@ export default function Navbar() {
           </IntroText>
         </div>
 
-        {/* NAVIGATION — COLUMN 12 */}
+        {/* NAVIGATION */}
 
         <div
           className="
+            col-start-6
+            row-start-1
             flex
             items-start
+            justify-self-end
             gap-x-3
             lg:col-start-12
             lg:row-start-1
@@ -274,7 +286,7 @@ export default function Navbar() {
           <Link
             href="/"
             aria-current={pathname === "/" ? "page" : undefined}
-            className={`${linkClass} hidden sm:block`}
+            className={`${linkClass} hidden md:block`}
           >
             <IntroText>Home</IntroText>
           </Link>

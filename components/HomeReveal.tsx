@@ -6,9 +6,6 @@ import { usePreloaderReady } from "@/components/SitePreloader";
 
 const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
 
-const MOBILE_EASE = "cubic-bezier(0.45, 0, 0.55, 1)";
-const MOBILE_DURATION = 1000;
-
 const NAV_DURATION = 850;
 const NAV_STAGGER = 45;
 
@@ -20,7 +17,7 @@ const IMAGE_DURATION = 1150;
 const IMAGE_DELAY = 220;
 const IMAGE_STAGGER = 75;
 
-const RISE_DISTANCE = 0.38;
+const RISE_DISTANCE = 0.15;
 const OVERSHOOT = 1.0;
 
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
