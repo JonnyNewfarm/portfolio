@@ -7,9 +7,7 @@ import { usePathname } from "next/navigation";
 type Theme = "light" | "dark";
 
 const LINKEDIN_URL = "https://www.linkedin.com/in/jonas-nygaard-0aa767366";
-
 const GITHUB_URL = "https://github.com/JonnyNewfarm";
-
 const EMAIL = "jonasnygaard96@gmail.com";
 
 function IntroText({ children }: { children: ReactNode }) {
@@ -95,65 +93,130 @@ export default function Navbar() {
     }
   };
 
+  const linkClass = "w-fit transition-opacity duration-300 hover:opacity-50";
+
   return (
-    <header className="w-full px-3 pt-7 sm:px-6 md:px-10 md:pt-9 lg:px-[3.1%]">
+    <header
+      className="
+        w-full
+        px-3
+        pt-5
+        sm:px-5
+        lg:px-[20px]
+        lg:pt-[20px]
+      "
+    >
       <nav
         aria-label="Main navigation"
         className="
           flex
           w-full
-          flex-nowrap
           items-start
           justify-between
-          gap-x-2
+          gap-x-3
           whitespace-nowrap
-          text-[clamp(9px,2.65vw,12px)]
-          font-extrabold
-          leading-none
-          tracking-[0.01em]
 
-          sm:gap-x-3
-          sm:text-[12px]
+          font-semibold
+          text-[clamp(11px,3vw,14px)]
+          leading-[1.2]
+          tracking-[-0.025em]
 
-          md:gap-x-4
-          md:text-[14px]
-
-          lg:gap-x-5
-          lg:text-[14px]
-
-          xl:text-[15px]
+          lg:grid
+          lg:grid-cols-12
+          lg:gap-x-[20px]
+          lg:text-[clamp(16px,1.25vw,22px)]
         "
       >
-        {/* NAME */}
-
-        <Link
-          href="/"
-          className="
-            shrink-0
-            whitespace-nowrap
-            transition-opacity
-            duration-300
-            hover:opacity-50
-          "
-        >
-          <IntroText>
-            <span className="hidden sm:inline">JONAS NYGAARD</span>
-
-            <span className="sm:hidden">JONAS NYGAARD</span>
-          </IntroText>
-        </Link>
-
-        {/* ROLE */}
-
-        <span className="hidden shrink-0 whitespace-nowrap xl:inline-flex">
-          <IntroText>DESIGNER / DEVELOPER</IntroText>
-        </span>
-
-        {/* THEME */}
+        {/* NAME — COLUMN 1 */}
 
         <div
-          className="flex shrink-0 items-center whitespace-nowrap"
+          className="
+            flex
+            flex-col
+            items-start
+            lg:col-start-1
+            lg:col-span-3
+            lg:row-start-1
+          "
+        >
+          <Link href="/" className={linkClass}>
+            <IntroText>Jonas Nygaard</IntroText>
+          </Link>
+        </div>
+
+        {/* SERVICES — COLUMN 4 */}
+
+        <div
+          className="
+            hidden
+            flex-col
+            items-start
+            lg:col-start-4
+            lg:col-span-3
+            lg:row-start-1
+            lg:flex
+          "
+        >
+          <IntroText>Web design</IntroText>
+          <IntroText>Development</IntroText>
+          <IntroText>Art direction</IntroText>
+          <IntroText>Motion design</IntroText>
+        </div>
+
+        {/* SOCIALS — COLUMN 7 */}
+
+        <div
+          className="
+            hidden
+            items-start
+            gap-x-3
+            sm:flex
+            lg:col-start-7
+            lg:col-span-3
+            lg:row-start-1
+            lg:flex-col
+            lg:gap-0
+          "
+        >
+          <a
+            href={LINKEDIN_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={linkClass}
+          >
+            <IntroText>LinkedIn</IntroText>
+          </a>
+
+          <button
+            type="button"
+            onClick={copyEmail}
+            aria-label={`Copy email address ${EMAIL}`}
+            className={`${linkClass} cursor-pointer text-left`}
+          >
+            <IntroText>{copied ? "Copied!" : "Email"}</IntroText>
+          </button>
+
+          <a
+            href={GITHUB_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={linkClass}
+          >
+            <IntroText>Github</IntroText>
+          </a>
+        </div>
+
+        {/* THEME — COLUMN 10 */}
+
+        <div
           aria-label="Color theme"
+          className="
+            flex
+            items-start
+            lg:col-start-10
+            lg:col-span-2
+            lg:row-start-1
+          "
         >
           <IntroText>
             <button
@@ -170,10 +233,10 @@ export default function Navbar() {
                 [html[data-theme=light]_&]:hover:opacity-100
               "
             >
-              LIGHT
+              Light
             </button>
 
-            <span className="px-1 opacity-40 sm:px-1.5">/</span>
+            <span className="px-1 opacity-50">/</span>
 
             <button
               type="button"
@@ -189,89 +252,40 @@ export default function Navbar() {
                 [html[data-theme=dark]_&]:hover:opacity-100
               "
             >
-              DARK
+              Dark
             </button>
           </IntroText>
         </div>
 
-        {/* SOCIALS */}
+        {/* NAVIGATION — COLUMN 12 */}
 
-        <div className="hidden shrink-0 items-center whitespace-nowrap sm:flex">
-          <IntroText>
-            <a
-              href={LINKEDIN_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="transition-opacity duration-300 hover:opacity-50"
-            >
-              LINKEDIN
-            </a>
+        <div
+          className="
+            flex
+            items-start
+            gap-x-3
+            lg:col-start-12
+            lg:row-start-1
+            lg:flex-col
+            lg:justify-self-end
+            lg:gap-0
+          "
+        >
+          <Link
+            href="/"
+            aria-current={pathname === "/" ? "page" : undefined}
+            className={`${linkClass} hidden sm:block`}
+          >
+            <IntroText>Home</IntroText>
+          </Link>
 
-            <span className="px-1 opacity-40 sm:px-1.5">/</span>
-
-            <a
-              href={GITHUB_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="transition-opacity duration-300 hover:opacity-50"
-            >
-              GITHUB
-            </a>
-
-            <span className="px-1 opacity-40 sm:px-1.5">/</span>
-
-            <button
-              type="button"
-              onClick={copyEmail}
-              aria-label={`Copy email address ${EMAIL}`}
-              className="
-                cursor-pointer
-                transition-opacity
-                duration-300
-                hover:opacity-50
-              "
-            >
-              {copied ? "COPIED!" : "EMAIL"}
-            </button>
-          </IntroText>
-        </div>
-
-        {/* NAVIGATION */}
-
-        <div className="flex shrink-0 items-center whitespace-nowrap">
-          <IntroText>
-            <Link
-              href="/"
-              aria-current={pathname === "/" ? "page" : undefined}
-              className={`
-                hidden
-                transition-opacity
-                duration-300
-                hover:opacity-50
-                sm:inline
-                ${pathname === "/" ? "opacity-100" : "opacity-50"}
-              `}
-            >
-              HOME
-            </Link>
-
-            <span className="hidden px-1 opacity-40 sm:inline sm:px-1.5">
-              /
-            </span>
-
-            <Link
-              href="/services"
-              aria-current={pathname === "/services" ? "page" : undefined}
-              className={`
-                transition-opacity
-                duration-300
-                hover:opacity-50
-                ${pathname === "/services" ? "opacity-100" : "opacity-50"}
-              `}
-            >
-              SERVICES
-            </Link>
-          </IntroText>
+          <Link
+            href="/services"
+            aria-current={pathname === "/services" ? "page" : undefined}
+            className={linkClass}
+          >
+            <IntroText>Services</IntroText>
+          </Link>
         </div>
       </nav>
 

@@ -7,7 +7,6 @@ import * as THREE from "three";
 import type { Project } from "@/sanity/getProjects";
 import {
   CARD_WIDTH,
-  REST_YAW,
   STACK,
   TARGET_Z,
   EDGE_BEND_STRENGTH,
@@ -281,9 +280,7 @@ export default function ImageCard({
       root.visible = true;
       root.position.x = THREE.MathUtils.damp(
         root.position.x,
-        homeX +
-          config.hoverOffsetX * lift +
-          pointerSmooth.current.x * 0.085 * turn,
+        homeX + pointerSmooth.current.x * 0.045 * turn,
         8.5,
         dt,
       );
@@ -296,16 +293,11 @@ export default function ImageCard({
       );
       root.position.y = THREE.MathUtils.damp(
         root.position.y,
-        config.y + 0.1 * lift + pointerSmooth.current.y * 0.07 * turn,
+        config.y + 0.025 * lift + pointerSmooth.current.y * 0.04 * turn,
         8.5,
         dt,
       );
-      root.position.z = THREE.MathUtils.damp(
-        root.position.z,
-        config.z + (config.hoverZ - config.z) * lift,
-        8,
-        dt,
-      );
+      root.position.z = THREE.MathUtils.damp(root.position.z, config.z, 8, dt);
       root.rotation.y = THREE.MathUtils.damp(
         root.rotation.y,
         restYaw * (1 - turn),
@@ -314,12 +306,12 @@ export default function ImageCard({
       );
       root.rotation.x = THREE.MathUtils.damp(
         root.rotation.x,
-        -pointerSmooth.current.y * 0.03 * turn,
+        -pointerSmooth.current.y * 0.02 * turn,
         8,
         dt,
       );
       root.scale.setScalar(
-        THREE.MathUtils.damp(root.scale.x, 1 + lift * 0.025, 9, dt),
+        THREE.MathUtils.damp(root.scale.x, 1 + lift * 0.04, 9, dt),
       );
     }
 
@@ -353,7 +345,8 @@ export default function ImageCard({
       9,
       dt,
     );
-    uniforms.uTime.value = state.clock.elapsedTime;
+    // Keep the wave phase still at home; hover and pointer motion still bend the plane.
+    uniforms.uTime.value = isSelected ? state.clock.elapsedTime : 0;
     uniforms.uHover.value = isSelected ? 0 : h;
     uniforms.uOpacity.value = isSelected ? 1 - handoff.current.value : 1;
     uniforms.uPointer.value.copy(pointerSmooth.current);

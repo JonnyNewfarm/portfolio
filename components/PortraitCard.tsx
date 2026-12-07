@@ -20,12 +20,11 @@ import { bendVertex } from "@/components/projects/projectShared";
 
 const IMAGE = "/portrait.jpg";
 
-const PLANE_WIDTH = 3.4;
+const PLANE_WIDTH = 4.08;
 const PLANE_HEIGHT = 4.25;
 
-const REST_YAW = -0.48;
-const REST_ROLL = THREE.MathUtils.degToRad(-2); // Negative = clockwise, positive = counterclockwise
-const HOVER_Z = 1.35;
+const REST_YAW = 0;
+const REST_ROLL = 0;
 
 const HOVER_SPEED = 5.5;
 const MOVE_SPEED = 8.5;
@@ -59,18 +58,12 @@ function PortraitPlane({
   active,
   pointer,
   invalidateRef,
-  labelRef,
-  nameRef,
-  ageRef,
 }: {
   active: boolean;
   pointer: MutableRefObject<THREE.Vector2>;
   invalidateRef: MutableRefObject<(() => void) | null>;
-  labelRef: MutableRefObject<HTMLSpanElement | null>;
-  nameRef: MutableRefObject<HTMLDivElement | null>;
-  ageRef: MutableRefObject<HTMLSpanElement | null>;
 }) {
-  const { gl, camera, size, invalidate } = useThree();
+  const { gl, invalidate } = useThree();
 
   const imageTexture = useTexture(IMAGE);
 
@@ -83,8 +76,6 @@ function PortraitPlane({
   const velocity = useRef(new THREE.Vector2());
 
   const previousPosition = useRef(new THREE.Vector3());
-
-  const projectedPoint = useRef(new THREE.Vector3());
 
   const uniforms = useMemo(
     () => ({
@@ -182,25 +173,6 @@ function PortraitPlane({
     invalidate();
   }, [active, invalidate]);
 
-  const projectPosition = (
-    group: THREE.Group,
-    x: number,
-    y: number,
-    z: number,
-  ) => {
-    const point = projectedPoint.current;
-
-    point.set(x, y, z);
-
-    group.localToWorld(point);
-    point.project(camera);
-
-    return {
-      x: (point.x + 1) * size.width * 0.5,
-      y: (1 - point.y) * size.height * 0.5,
-    };
-  };
-
   useFrame((state, rawDelta) => {
     const group = groupRef.current;
 
@@ -217,8 +189,6 @@ function PortraitPlane({
 
     const hover = hoverRef.current;
 
-    const lift = THREE.MathUtils.smoothstep(hover, 0, 0.7);
-
     const turn = THREE.MathUtils.smoothstep(hover, 0.3, 0.97);
 
     pointerSmooth.current.x = THREE.MathUtils.damp(
@@ -232,13 +202,6 @@ function PortraitPlane({
       pointerSmooth.current.y,
       active ? pointer.current.y : 0,
       6,
-      dt,
-    );
-
-    group.position.z = THREE.MathUtils.damp(
-      group.position.z,
-      HOVER_Z * lift,
-      MOVE_SPEED,
       dt,
     );
 
@@ -277,10 +240,6 @@ function PortraitPlane({
       dt,
     );
 
-    const scale = THREE.MathUtils.damp(group.scale.x, 1 - lift * 0.04, 9, dt);
-
-    group.scale.setScalar(scale);
-
     const vx =
       (group.position.x - previousPosition.current.x) / Math.max(dt, 0.001);
 
@@ -316,53 +275,12 @@ function PortraitPlane({
       0.13 *
       hover;
 
-    group.updateWorldMatrix(true, false);
-
-    const topLeft = projectPosition(
-      group,
-      -PLANE_WIDTH / 2,
-      PLANE_HEIGHT / 2,
-      0,
-    );
-
-    const bottomLeft = projectPosition(
-      group,
-      -PLANE_WIDTH / 2,
-      -PLANE_HEIGHT / 2,
-      0,
-    );
-
-    const bottomRight = projectPosition(
-      group,
-      PLANE_WIDTH / 2,
-      -PLANE_HEIGHT / 2,
-      0,
-    );
-
-    const inset = size.width < 230 ? 10 : 16;
-
-    if (labelRef.current) {
-      labelRef.current.style.left = `${topLeft.x + inset}px`;
-
-      labelRef.current.style.top = `${topLeft.y + inset}px`;
-    }
-
-    if (nameRef.current) {
-      nameRef.current.style.left = `${bottomLeft.x + inset}px`;
-
-      nameRef.current.style.top = `${bottomLeft.y - inset - 75}px`;
-    }
-
-    if (ageRef.current) {
-      ageRef.current.style.left = `${bottomRight.x - inset}px`;
-
-      ageRef.current.style.top = `${bottomRight.y - inset}px`;
-    }
-
     const animating =
       active ||
       hover > 0.001 ||
-      Math.abs(group.position.z) > 0.001 ||
+      Math.abs(group.position.x) > 0.001 ||
+      Math.abs(group.position.y) > 0.001 ||
+      Math.abs(group.rotation.x) > 0.001 ||
       Math.abs(group.rotation.y - REST_YAW) > 0.001 ||
       Math.abs(group.rotation.z - REST_ROLL) > 0.001 ||
       pointerSmooth.current.lengthSq() > 0.0001 ||
@@ -398,10 +316,6 @@ export default function PortraitCard() {
   const isProjectOpen = pathname.startsWith("/projects/");
 
   const cardRef = useRef<HTMLButtonElement>(null);
-
-  const labelRef = useRef<HTMLSpanElement>(null);
-  const nameRef = useRef<HTMLDivElement>(null);
-  const ageRef = useRef<HTMLSpanElement>(null);
 
   const invalidateRef = useRef<(() => void) | null>(null);
 
@@ -518,12 +432,13 @@ export default function PortraitCard() {
       className={`
         group
         fixed
-        bottom-[16.5svh]
-        right-[3.2vw]
+        top-1/2
+        right-[20px]
+        -translate-y-1/2
         z-[35]
         block
-        aspect-[4/5]
-        w-[clamp(210px,20vw,350px)]
+        aspect-[24/25]
+        w-[min(26.4vw,37svh)]
         border-0
         bg-transparent
         p-0
@@ -534,17 +449,19 @@ export default function PortraitCard() {
         focus-visible:outline-1
         focus-visible:outline-offset-4
 
+        max-md:top-auto
         max-md:bottom-[18svh]
+        max-md:translate-y-0
         max-md:right-[5vw]
         max-md:w-[min(40vw,170px)]
 
-      pointer-events-none
+        pointer-events-none
       `}
     >
-      <div className="pointer-events-none absolute inset-0">
+      <div className="pointer-events-none absolute -inset-[13.1%]">
         <Canvas
           frameloop="demand"
-          dpr={[1, 1.5]}
+          dpr={2}
           camera={{
             position: [0, 0, 8.5],
             fov: 35,
@@ -565,89 +482,10 @@ export default function PortraitCard() {
               active={active}
               pointer={pointer}
               invalidateRef={invalidateRef}
-              labelRef={labelRef}
-              nameRef={nameRef}
-              ageRef={ageRef}
             />
           </Suspense>
         </Canvas>
       </div>
-
-      <span
-        ref={labelRef}
-        aria-hidden="true"
-        className={`
-          pointer-events-none
-          absolute
-          z-10
-          whitespace-nowrap
-          font-bueno
-          text-[clamp(11px,0.85vw,15px)]
-          font-bold
-          uppercase
-          leading-none
-          text-white
-          [text-shadow:0_2px_8px_rgba(0,0,0,0.75)]
-          transition-opacity
-          duration-500
-
-          ${active ? "opacity-100" : "opacity-0"}
-        `}
-      >
-        PORTRAIT / 2026
-      </span>
-
-      <div
-        ref={nameRef}
-        aria-hidden="true"
-        className={`
-          pointer-events-none
-          absolute
-          z-10
-          whitespace-nowrap
-          text-left
-          text-white
-          [text-shadow:0_2px_8px_rgba(0,0,0,0.75)]
-          transition-opacity
-          duration-500
-
-          ${active ? "opacity-100" : "opacity-0"}
-        `}
-      >
-        <div className="font-bueno text-[clamp(16px,1.5vw,24px)] font-bold uppercase leading-none">
-          JONAS NYGAARD
-        </div>
-
-        <div className="mt-2 font-sans text-[clamp(9px,0.65vw,12px)] font-medium uppercase tracking-[0.04em]">
-          DESIGNER / DEVELOPER
-        </div>
-      </div>
-
-      <span
-        ref={ageRef}
-        aria-hidden="true"
-        className={`
-          pointer-events-none
-          absolute
-          z-10
-          -translate-x-full
-          -translate-y-full
-          whitespace-nowrap
-          font-bueno
-          text-[clamp(12px,0.95vw,17px)]
-          font-bold
-          uppercase
-          leading-none
-          text-white
-          [text-shadow:0_2px_8px_rgba(0,0,0,0.75)]
-          transition-opacity
-          duration-500
-
-          ${active ? "opacity-100" : "opacity-0"}
-        `}
-      >
-        AGE / 30
-      </span>
     </button>
   );
 }

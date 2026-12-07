@@ -1,44 +1,31 @@
 "use client";
 
 import gsap from "gsap";
-import { SplitText } from "gsap/SplitText";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { PROJECTS } from "@/lib/projects";
-
-gsap.registerPlugin(SplitText);
 
 const MAX_WAIT = 8500;
 const MIN_DISPLAY = 1100;
 const EXIT_DURATION = 0.55;
-const FLY_DURATION = 1.28;
-const NAV_DURATION = 1.05;
-const HERO_DURATION = 1.25;
-const META_DURATION = 1;
-const IMAGE_DURATION = 1.1;
 
 let introCompleted = false;
+
+const PreloaderReadyContext = createContext(true);
+
+export function usePreloaderReady() {
+  return useContext(PreloaderReadyContext);
+}
 
 type Props = {
   children: ReactNode;
   entryPath: string;
-};
-
-type IntroTargets = {
-  mobile: boolean;
-  hero: HTMLElement | null;
-  navTexts: HTMLElement[];
-  metaTexts: HTMLElement[];
-  portrait: HTMLElement | null;
-  covers: HTMLElement[];
-  nameTarget: HTMLElement | null;
-  portfolioTarget: HTMLElement | null;
-};
-
-type Flight = {
-  label: HTMLSpanElement;
-  target: HTMLElement;
-  targetOpacity: string;
-  zIndex: number;
 };
 
 function preloadImage(src: string): Promise<void> {
@@ -48,14 +35,13 @@ function preloadImage(src: string): Promise<void> {
 
     const done = () => {
       if (settled) return;
-
       settled = true;
       image.onload = null;
       image.onerror = null;
       resolve();
     };
 
-    image.onload = () => {
+    const decode = () => {
       if (typeof image.decode === "function") {
         image.decode().then(done, done);
       } else {
@@ -63,119 +49,35 @@ function preloadImage(src: string): Promise<void> {
       }
     };
 
+    image.onload = decode;
     image.onerror = done;
     image.src = src;
 
-    if (image.complete && image.naturalWidth > 0) {
-      if (typeof image.decode === "function") {
-        image.decode().then(done, done);
-      } else {
-        done();
-      }
-    }
+    if (image.complete && image.naturalWidth > 0) decode();
   });
 }
 
-function findTargets(root: HTMLElement): IntroTargets {
-  const mobile = window.matchMedia("(max-width: 767px)").matches;
-
-  const hero = root.querySelector<HTMLElement>("main h1");
-
-  const navTexts = Array.from(
-    root.querySelectorAll<HTMLElement>("[data-intro-nav]"),
-  );
-
-  const metaTexts = Array.from(
-    root.querySelectorAll<HTMLElement>("[data-intro-meta]"),
-  );
-
-  if (mobile) {
-    const image = root.querySelector<HTMLImageElement>(
-      'img[src="/portrait.jpg"]',
-    );
-
-    return {
-      mobile,
-      hero,
-      navTexts,
-      metaTexts,
-      portrait: image?.closest<HTMLElement>("figure") ?? null,
-      covers: Array.from(
-        root.querySelectorAll<HTMLElement>("#selected-work a"),
-      ).slice(0, 2),
-      nameTarget: null,
-      portfolioTarget: null,
-    };
-  }
-
-  const portrait = root.querySelector<HTMLElement>(
-    'button[aria-label^="Portrait of Jonas Nygaard"]',
-  );
-
-  const covers = Array.from(
-    root.querySelectorAll<HTMLElement>(
-      'div[aria-hidden="true"].pointer-events-none.fixed.inset-0',
-    ),
-  )
-    .filter(
-      (element) =>
-        Boolean(element.querySelector("canvas")) &&
-        Boolean(element.style.zIndex),
-    )
-    .slice(0, 2);
-
-  return {
-    mobile,
-    hero,
-    navTexts,
-    metaTexts,
-    portrait,
-    covers,
-    nameTarget:
-      navTexts.find((element) =>
-        element.textContent?.trim().startsWith("JONAS"),
-      ) ?? null,
-    portfolioTarget:
-      metaTexts.find(
-        (element) => element.textContent?.trim() === "PORTFOLIO 2026",
-      ) ?? null,
-  };
-}
-
 export default function SitePreloader({ children, entryPath }: Props) {
-  // The first route is fixed for this instance.
-  // Internal navigation never changes intro mode.
+  // Use the initial route only; internal navigation never restarts the loader.
   const [initialPath] = useState(entryPath);
-  const isHomeEntry = initialPath === "/";
-
   const [hadIntro] = useState(() => !introCompleted);
   const [finished, setFinished] = useState(() => introCompleted);
-
   const [theme, setTheme] = useState<"light" | "dark">("light");
 
   const contentRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
-  const counterRef = useRef<HTMLDivElement>(null);
   const countTextRef = useRef<HTMLSpanElement>(null);
-
-  const nameFlightRef = useRef<HTMLSpanElement>(null);
-  const portfolioFlightRef = useRef<HTMLSpanElement>(null);
-
-  // --------------------------------------------------
-  // THEME
-  // --------------------------------------------------
 
   useLayoutEffect(() => {
     const html = document.documentElement;
 
     const updateTheme = () => {
       const stored = localStorage.getItem("theme");
-
-      const next: "light" | "dark" =
-        stored === "light" || stored === "dark"
-          ? stored
-          : html.dataset.theme === "dark"
-            ? "dark"
+      const next =
+        html.dataset.theme === "light" || html.dataset.theme === "dark"
+          ? html.dataset.theme
+          : stored === "light" || stored === "dark"
+            ? stored
             : window.matchMedia("(prefers-color-scheme: dark)").matches
               ? "dark"
               : "light";
@@ -186,7 +88,6 @@ export default function SitePreloader({ children, entryPath }: Props) {
     updateTheme();
 
     const observer = new MutationObserver(updateTheme);
-
     observer.observe(html, {
       attributes: true,
       attributeFilter: ["data-theme"],
@@ -196,39 +97,18 @@ export default function SitePreloader({ children, entryPath }: Props) {
   }, []);
 
   useLayoutEffect(() => {
-    const color = theme === "dark" ? "#e7e3dd" : "#211f1e";
-
-    if (nameFlightRef.current) {
-      nameFlightRef.current.style.color = color;
-    }
-
-    if (portfolioFlightRef.current) {
-      portfolioFlightRef.current.style.color = color;
-    }
-  }, [theme]);
-
-  // --------------------------------------------------
-  // PRELOADER
-  // --------------------------------------------------
-
-  useLayoutEffect(() => {
     if (!hadIntro) return;
 
     const content = contentRef.current;
     const overlay = overlayRef.current;
-    const counter = counterRef.current;
     const countText = countTextRef.current;
+    if (!content || !overlay || !countText) return;
 
-    if (!content || !overlay || !counter || !countText) {
-      return;
-    }
-
+    const isHomeEntry = initialPath === "/";
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
-
     const isMobile = window.matchMedia("(max-width: 767px)").matches;
-
     const oldOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
@@ -237,41 +117,16 @@ export default function SitePreloader({ children, entryPath }: Props) {
     let frame = 0;
     let safetyTimer = 0;
     let minimumTimer = 0;
-
-    let phase: "loading" | "flying" | "landed" = "loading";
-
-    let heroSplit: SplitText | null = null;
-
-    let revealTimeline: gsap.core.Timeline | null = null;
-
-    let exitTimeline: gsap.core.Timeline | null = null;
-
-    let mobileObserver: IntersectionObserver | null = null;
-
-    let prepared: IntroTargets | null = null;
-
-    let flights: Flight[] = [];
-
-    const hoverCleanups: Array<() => void> = [];
+    let exitTween: gsap.core.Tween | null = null;
     const startedAt = performance.now();
-
-    // ------------------------------------------------
-    // COUNTER
-    // ------------------------------------------------
-
     const progress = { value: 1 };
 
     const renderProgress = () => {
-      countText.textContent = `${Math.max(
-        1,
-        Math.round(Math.min(100, progress.value)),
-      )}%`;
+      countText.textContent = `${Math.max(1, Math.round(Math.min(100, progress.value)))}\u2009%`;
     };
 
     renderProgress();
 
-    // Load the assets relevant to the entry page.
-    // This is shared by both intro modes.
     const sources = isHomeEntry
       ? [
           ...new Set([
@@ -288,7 +143,6 @@ export default function SitePreloader({ children, entryPath }: Props) {
 
     const advanceProgress = () => {
       if (cancelled || loadingFinished) return;
-
       completedTasks++;
 
       gsap.to(progress, {
@@ -299,31 +153,6 @@ export default function SitePreloader({ children, entryPath }: Props) {
         onUpdate: renderProgress,
       });
     };
-
-    // ------------------------------------------------
-    // KEEP FLIGHTS ALIGNED
-    // ------------------------------------------------
-
-    const syncFlights = () => {
-      if (isMobile || phase !== "landed") return;
-
-      for (const { label, target } of flights) {
-        const targetRect = target.getBoundingClientRect();
-
-        const labelRect = label.getBoundingClientRect();
-
-        gsap.set(label, {
-          x: `+=${targetRect.left - labelRect.left}`,
-          y: `+=${targetRect.top - labelRect.top}`,
-        });
-      }
-    };
-
-    window.addEventListener("resize", syncFlights);
-
-    // ------------------------------------------------
-    // WAIT FOR PAGE
-    // ------------------------------------------------
 
     const waitForPage = () =>
       new Promise<void>((resolve) => {
@@ -338,21 +167,18 @@ export default function SitePreloader({ children, entryPath }: Props) {
           let ready = false;
 
           if (isHomeEntry) {
-            // Preserve the original homepage
-            // readiness checks.
-            const targets = findTargets(content);
+            const hero = content.querySelector("main h1");
+            const portrait = isMobile
+              ? content.querySelector('img[src="/portrait.jpg"]')
+              : content.querySelector(
+                  'button[aria-label^="Portrait of Jonas Nygaard"] canvas',
+                );
+            const covers = isMobile
+              ? content.querySelectorAll("#selected-work a")
+              : content.querySelectorAll("[data-split-home-card] canvas");
 
-            ready =
-              Boolean(targets.hero) &&
-              Boolean(targets.portrait) &&
-              targets.covers.length === 2 &&
-              (targets.mobile ||
-                targets.covers.every(
-                  (cover) => !!cover.querySelector("canvas"),
-                ));
+            ready = Boolean(hero) && Boolean(portrait) && covers.length >= 2;
           } else if (initialPath.startsWith("/services")) {
-            // Services has its own Three.js canvas.
-            // On mobile the canvas is not rendered.
             ready =
               Boolean(content.querySelector("#services")) &&
               (isMobile || Boolean(content.querySelector("#services canvas")));
@@ -371,469 +197,23 @@ export default function SitePreloader({ children, entryPath }: Props) {
         check();
       });
 
-    // ------------------------------------------------
-    // ORIGINAL HOMEPAGE REVEAL
-    // ------------------------------------------------
-
-    const prepareReveal = () => {
-      const targets = findTargets(content);
-      prepared = targets;
-
-      if (reducedMotion) return targets;
-
-      if (targets.hero) {
-        heroSplit = SplitText.create(targets.hero, {
-          type: "lines",
-          mask: "lines",
-        });
-
-        gsap.set(heroSplit.lines, {
-          yPercent: 112,
-          autoAlpha: 0,
-        });
-      }
-
-      if (!targets.mobile) {
-        const configs = [
-          {
-            label: nameFlightRef.current,
-            target: targets.nameTarget,
-            zIndex: 20,
-          },
-          {
-            label: portfolioFlightRef.current,
-            target: targets.portfolioTarget,
-            zIndex: 20,
-          },
-        ];
-
-        configs.forEach(({ label, target, zIndex }) => {
-          if (!label || !target) return;
-
-          flights.push({
-            label,
-            target,
-            targetOpacity: target.style.opacity,
-            zIndex,
-          });
-
-          target.style.opacity = "0";
-        });
-
-        const anchor = targets.nameTarget?.closest("a");
-
-        const nameLabel = nameFlightRef.current;
-
-        if (
-          anchor &&
-          nameLabel &&
-          flights.some((flight) => flight.label === nameLabel)
-        ) {
-          const enter = () =>
-            gsap.to(nameLabel, {
-              opacity: 0.5,
-              duration: 0.3,
-            });
-
-          const leave = () =>
-            gsap.to(nameLabel, {
-              opacity: 1,
-              duration: 0.3,
-            });
-
-          anchor.addEventListener("pointerenter", enter);
-          anchor.addEventListener("pointerleave", leave);
-          anchor.addEventListener("focusin", enter);
-          anchor.addEventListener("focusout", leave);
-
-          hoverCleanups.push(() => {
-            anchor.removeEventListener("pointerenter", enter);
-            anchor.removeEventListener("pointerleave", leave);
-            anchor.removeEventListener("focusin", enter);
-            anchor.removeEventListener("focusout", leave);
-          });
-        }
-      }
-
-      const flyingTargets = new Set(flights.map((flight) => flight.target));
-
-      gsap.set(
-        targets.navTexts.filter((element) => !flyingTargets.has(element)),
-        {
-          yPercent: 112,
-          autoAlpha: 0,
-        },
-      );
-
-      gsap.set(
-        targets.metaTexts.filter((element) => !flyingTargets.has(element)),
-        {
-          yPercent: 112,
-          autoAlpha: 0,
-        },
-      );
-
-      if (targets.portrait) {
-        gsap.set(targets.portrait, {
-          y: 70,
-          autoAlpha: 0,
-        });
-      }
-
-      targets.covers.forEach((cover) => {
-        gsap.set(cover, {
-          y: targets.mobile ? 45 : 85,
-          autoAlpha: 0,
-        });
-      });
-
-      return targets;
-    };
-
-    // ------------------------------------------------
-    // ORIGINAL REVEAL TIMELINE
-    // ------------------------------------------------
-
-    const buildReveal = (targets: IntroTargets) => {
-      const flyingTargets = new Set(flights.map((flight) => flight.target));
-
-      const nav = targets.navTexts.filter(
-        (element) => !flyingTargets.has(element),
-      );
-
-      const meta = targets.metaTexts.filter(
-        (element) => !flyingTargets.has(element),
-      );
-
-      const tl = gsap.timeline({
-        paused: true,
-        defaults: {
-          ease: "expo.out",
-        },
-      });
-
-      revealTimeline = tl;
-
-      if (nav.length) {
-        tl.to(
-          nav,
-          {
-            yPercent: 0,
-            autoAlpha: 1,
-            duration: NAV_DURATION,
-            stagger: 0.065,
-          },
-          0,
-        );
-      }
-
-      if (heroSplit?.lines.length) {
-        tl.to(
-          heroSplit.lines,
-          {
-            yPercent: 0,
-            autoAlpha: 1,
-            duration: HERO_DURATION,
-            stagger: 0.11,
-          },
-          0.08,
-        );
-      }
-
-      if (meta.length) {
-        tl.to(
-          meta,
-          {
-            yPercent: 0,
-            autoAlpha: 1,
-            duration: META_DURATION,
-            stagger: 0.08,
-          },
-          0.2,
-        );
-      }
-
-      if (targets.portrait) {
-        tl.to(
-          targets.portrait,
-          {
-            y: 0,
-            autoAlpha: 1,
-            duration: IMAGE_DURATION,
-            ease: "power3.out",
-
-            onComplete: () => {
-              if (targets.portrait) {
-                gsap.set(targets.portrait, {
-                  clearProps: "transform,opacity,visibility",
-                });
-              }
-            },
-          },
-          0.18,
-        );
-      }
-
-      if (!targets.mobile && targets.covers.length) {
-        tl.to(
-          targets.covers,
-          {
-            y: 0,
-            autoAlpha: 1,
-            duration: IMAGE_DURATION,
-            stagger: 0.12,
-            ease: "power3.out",
-
-            onComplete: () => {
-              gsap.set(targets.covers, {
-                clearProps: "transform,opacity,visibility",
-              });
-            },
-          },
-          0.28,
-        );
-      }
-
-      if (targets.mobile && targets.covers.length) {
-        tl.call(
-          () => {
-            const animate = (element: HTMLElement) => {
-              gsap.to(element, {
-                y: 0,
-                autoAlpha: 1,
-                duration: 0.95,
-                ease: "power3.out",
-
-                onComplete: () => {
-                  gsap.set(element, {
-                    clearProps: "transform,opacity,visibility",
-                  });
-                },
-              });
-            };
-
-            if (!("IntersectionObserver" in window)) {
-              targets.covers.forEach(animate);
-              return;
-            }
-
-            mobileObserver = new IntersectionObserver(
-              (entries) => {
-                entries.forEach((entry) => {
-                  if (!entry.isIntersecting) {
-                    return;
-                  }
-
-                  mobileObserver?.unobserve(entry.target);
-
-                  animate(entry.target as HTMLElement);
-                });
-              },
-              {
-                threshold: 0.08,
-                rootMargin: "0px 0px -30px 0px",
-              },
-            );
-
-            targets.covers.forEach((cover) => mobileObserver?.observe(cover));
-          },
-          undefined,
-          0.28,
-        );
-      }
-
-      tl.call(() => {
-        if (!heroSplit) return;
-
-        gsap.set(heroSplit.lines, {
-          clearProps: "transform,opacity,visibility",
-        });
-
-        heroSplit.revert();
-        heroSplit = null;
-      });
-    };
-
-    // ------------------------------------------------
-    // HOME: ORIGINAL FLIGHT ANIMATION
-    // ------------------------------------------------
-
-    const exitPreloader = (targets: IntroTargets) => {
+    const finish = () => {
       if (cancelled) return;
-
-      gsap.set(content, {
-        autoAlpha: 1,
-      });
-
-      if (reducedMotion) {
-        introCompleted = true;
-
-        document.body.style.overflow = oldOverflow;
-
-        setFinished(true);
-        return;
-      }
-
-      buildReveal(targets);
-      phase = "flying";
-
-      exitTimeline = gsap.timeline({
-        onComplete: () => {
-          if (cancelled) return;
-
-          phase = "landed";
-          introCompleted = true;
-
-          document.body.style.overflow = oldOverflow;
-
-          // Restore the real text at the
-          // flight destinations.
-          flights.forEach(({ target, targetOpacity }) => {
-            target.style.opacity = targetOpacity;
-          });
-
-          // Remove the fixed flight elements.
-          // They are no longer needed after
-          // reaching the navbar and metadata.
-          setFinished(true);
-        },
-      });
-
-      exitTimeline.to(
-        counter,
-        {
-          y: -18,
-          autoAlpha: 0,
-          duration: 0.35,
-          ease: "power2.inOut",
-        },
-        0,
-      );
-
-      exitTimeline.to(
-        overlay,
-        {
-          autoAlpha: 0,
-          duration: EXIT_DURATION,
-          ease: "power2.inOut",
-        },
-        targets.mobile ? 0.12 : 0.96,
-      );
-
-      const activeLabels = new Set(flights.map((flight) => flight.label));
-
-      [nameFlightRef.current, portfolioFlightRef.current].forEach((label) => {
-        if (label && !activeLabels.has(label)) {
-          exitTimeline!.to(
-            label,
-            {
-              autoAlpha: 0,
-              duration: 0.25,
-            },
-            0,
-          );
-        }
-      });
-
-      flights.forEach(({ label, target, zIndex }) => {
-        const destination = target.getBoundingClientRect();
-
-        const from = label.getBoundingClientRect();
-
-        exitTimeline!.to(
-          label,
-          {
-            x: destination.left - from.left,
-            y: destination.top - from.top,
-            duration: FLY_DURATION,
-            ease: "power3.inOut",
-
-            onComplete: () => {
-              gsap.set(label, {
-                zIndex,
-              });
-            },
-          },
-          0.14,
-        );
-      });
-
-      exitTimeline.call(
-        () => revealTimeline?.play(),
-        undefined,
-        targets.mobile ? 0.38 : 1.16,
-      );
+      introCompleted = true;
+      document.body.style.overflow = oldOverflow;
+      setFinished(true);
     };
-
-    // ------------------------------------------------
-    // SERVICES / OTHER ROUTES: COUNTER ONLY
-    // ------------------------------------------------
-
-    const exitCounterOnly = () => {
-      if (cancelled) return;
-
-      gsap.set(content, {
-        autoAlpha: 1,
-      });
-
-      if (reducedMotion) {
-        introCompleted = true;
-
-        document.body.style.overflow = oldOverflow;
-
-        setFinished(true);
-        return;
-      }
-
-      exitTimeline = gsap.timeline({
-        onComplete: () => {
-          if (cancelled) return;
-
-          introCompleted = true;
-
-          document.body.style.overflow = oldOverflow;
-
-          setFinished(true);
-        },
-      });
-
-      exitTimeline.to(
-        counter,
-        {
-          y: -18,
-          autoAlpha: 0,
-          duration: 0.35,
-          ease: "power2.inOut",
-        },
-        0,
-      );
-
-      exitTimeline.to(
-        overlay,
-        {
-          autoAlpha: 0,
-          duration: EXIT_DURATION,
-          ease: "power2.inOut",
-        },
-        0.12,
-      );
-    };
-
-    // ------------------------------------------------
-    // LOADING SEQUENCE
-    // ------------------------------------------------
 
     const start = async () => {
       const tasks: Promise<unknown>[] = sources.map((src) =>
         preloadImage(src).then(advanceProgress),
       );
 
-      const fontTask = document.fonts
-        ? document.fonts.ready.then(advanceProgress, advanceProgress)
-        : Promise.resolve().then(advanceProgress);
-
-      tasks.push(fontTask);
-
+      tasks.push(
+        document.fonts
+          ? document.fonts.ready.then(advanceProgress, advanceProgress)
+          : Promise.resolve().then(advanceProgress),
+      );
       tasks.push(waitForPage().then(advanceProgress));
 
       const safety = new Promise<void>((resolve) => {
@@ -841,24 +221,20 @@ export default function SitePreloader({ children, entryPath }: Props) {
       });
 
       await Promise.race([Promise.allSettled(tasks), safety]);
-
       if (cancelled) return;
 
       loadingFinished = true;
-
       window.clearTimeout(safetyTimer);
 
       const remaining = Math.max(
         0,
         MIN_DISPLAY - (performance.now() - startedAt),
       );
-
       if (remaining) {
         await new Promise<void>((resolve) => {
           minimumTimer = window.setTimeout(resolve, remaining);
         });
       }
-
       if (cancelled) return;
 
       await new Promise<void>((resolve) => {
@@ -871,212 +247,74 @@ export default function SitePreloader({ children, entryPath }: Props) {
           onComplete: resolve,
         });
       });
-
       if (cancelled) return;
 
       await new Promise<void>((resolve) => {
         minimumTimer = window.setTimeout(resolve, reducedMotion ? 0 : 220);
       });
-
       if (cancelled) return;
 
-      // The important distinction:
-      // choose the exit animation ONLY from
-      // the initial entry route.
-      if (isHomeEntry) {
-        const targets = prepareReveal();
-        exitPreloader(targets);
-      } else {
-        exitCounterOnly();
+      // Counter-only intro: no name, portfolio text, flights or side movement.
+      gsap.set(content, { autoAlpha: 1 });
+
+      if (reducedMotion) {
+        finish();
+        return;
       }
+
+      exitTween = gsap.to(overlay, {
+        autoAlpha: 0,
+        duration: EXIT_DURATION,
+        ease: "power2.inOut",
+        onComplete: finish,
+      });
     };
 
     void start();
 
-    // ------------------------------------------------
-    // CLEANUP
-    // ------------------------------------------------
-
     return () => {
       cancelled = true;
-
       window.clearTimeout(safetyTimer);
       window.clearTimeout(minimumTimer);
       cancelAnimationFrame(frame);
-
-      window.removeEventListener("resize", syncFlights);
-
-      exitTimeline?.kill();
-      revealTimeline?.kill();
-
+      exitTween?.kill();
       gsap.killTweensOf(progress);
-      gsap.killTweensOf(counter);
-      gsap.killTweensOf(overlay);
-
-      mobileObserver?.disconnect();
-
-      hoverCleanups.forEach((cleanup) => cleanup());
-
-      if (prepared) {
-        const elements = [
-          ...prepared.navTexts,
-          ...prepared.metaTexts,
-          ...(prepared.portrait ? [prepared.portrait] : []),
-          ...prepared.covers,
-        ];
-
-        gsap.killTweensOf(elements);
-
-        gsap.set(elements, {
-          clearProps: "transform,opacity,visibility",
-        });
-      }
-
-      flights.forEach(({ label, target, targetOpacity }) => {
-        gsap.killTweensOf(label);
-        target.style.opacity = targetOpacity;
-      });
-
-      heroSplit?.revert();
-
       document.body.style.overflow = oldOverflow;
     };
-  }, [hadIntro, initialPath, isHomeEntry]);
-
-  // --------------------------------------------------
-  // RENDER
-  // --------------------------------------------------
+  }, [hadIntro, initialPath]);
 
   return (
     <>
-      <div ref={contentRef} style={finished ? undefined : { opacity: 0 }}>
-        {children}
-      </div>
+      <PreloaderReadyContext.Provider value={finished}>
+        <div ref={contentRef} style={finished ? undefined : { opacity: 0 }}>
+          {children}
+        </div>
+      </PreloaderReadyContext.Provider>
 
       {!finished && (
         <div
           ref={overlayRef}
           role="status"
           aria-label="Loading portfolio"
-          className="
-            fixed
-            inset-0
-            z-[9999]
-            overflow-hidden
-          "
+          className="fixed inset-0 z-[20000] grid space-y-2 place-items-center overflow-hidden"
           style={{
-            backgroundColor: theme === "dark" ? "#141413" : "#ececec",
+            backgroundColor: theme === "dark" ? "#0c0c0c" : "#f4f2f2",
             color: theme === "dark" ? "#e7e3dd" : "#211f1e",
             touchAction: "none",
-            willChange: "transform",
           }}
         >
-          <div
-            ref={counterRef}
-            className="
-              absolute
-              left-1/2
-              top-1/2
-              -translate-x-1/2
-              -translate-y-1/2
-              whitespace-nowrap
-              text-center
-              text-[14px]
-              font-extrabold
-              leading-none
-              tracking-[-0.06em]
-              tabular-nums
-              xl:text-[15px]
-            "
-            style={{
-              fontVariantNumeric: "tabular-nums",
-              willChange: "transform,opacity",
-            }}
-          >
+          <div className="relative whitespace-nowrap text-center text-[16px] font-extrabold leading-none tracking-[-0.02em]  xl:text-[20px]">
             <span aria-hidden="true" className="invisible block">
-              888%
+              888
             </span>
-
             <span
               ref={countTextRef}
-              className="
-                absolute
-                inset-0
-                flex
-                items-center
-                justify-center
-              "
+              className="absolute inset-0 flex items-center justify-center"
             >
               1%
             </span>
           </div>
         </div>
-      )}
-
-      {/*
-        Fly labels exist ONLY during the
-        initial homepage intro.
-
-        Once finished, they unmount.
-        This fixes PORTFOLIO / 2026
-        remaining on /services.
-      */}
-
-      {hadIntro && isHomeEntry && !finished && (
-        <>
-          <span
-            ref={nameFlightRef}
-            aria-hidden="true"
-            className="
-              pointer-events-none
-              fixed
-              z-[10001]
-              hidden
-              whitespace-nowrap
-              text-[14px]
-              font-extrabold
-              uppercase
-              leading-none
-              tracking-[0.01em]
-              md:block
-              xl:text-[15px]
-            "
-            style={{
-              left: "3.1vw",
-              top: "50%",
-              translate: "0 -50%",
-              color: theme === "dark" ? "#e7e3dd" : "#211f1e",
-            }}
-          >
-            JONAS NYGAARD
-          </span>
-
-          <span
-            ref={portfolioFlightRef}
-            aria-hidden="true"
-            className="
-              pointer-events-none
-              fixed
-              z-[10001]
-              hidden
-              whitespace-nowrap
-              text-[clamp(13px,1.2vw,18px)]
-              font-extrabold
-              uppercase
-              leading-none
-              tracking-[-0.015em]
-              md:block
-            "
-            style={{
-              right: "3.1vw",
-              top: "50%",
-              translate: "0 -50%",
-              color: theme === "dark" ? "#e7e3dd" : "#211f1e",
-            }}
-          >
-            PORTFOLIO 2026
-          </span>
-        </>
       )}
     </>
   );

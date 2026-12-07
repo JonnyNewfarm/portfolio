@@ -5,7 +5,6 @@ import PortraitCard from "@/components/PortraitCard";
 import SelectedWork from "@/components/projects/SelectedWork";
 import ResponsiveViewport from "@/components/projects/ResponsiveViewport";
 
-import HomeReveal from "@/components/HomeReveal";
 import { getProjects } from "@/sanity/getProjects";
 
 export default async function Home() {
@@ -17,12 +16,12 @@ export default async function Home() {
         <div data-project-home-ui>
           <HeroIntro />
           <PortraitCard />
-          <BottomMeta />
+          <div className="md:hidden">
+            <BottomMeta />
+          </div>
         </div>
 
         <SelectedWork projects={projects} />
-
-        <HomeReveal />
       </main>
     </ResponsiveViewport>
   );

@@ -1,273 +1,280 @@
 "use client";
 
-import { useLayoutEffect } from "react";
-import gsap from "gsap";
-import { SplitText } from "gsap/SplitText";
+import { useLayoutEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
+import { usePreloaderReady } from "@/components/SitePreloader";
 
-import { useHomeRevealOnNavigation } from "@/components/PortfolioShell";
+const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
 
-gsap.registerPlugin(SplitText);
+// Times in milliseconds. All delays are relative to the preloader exit.
+const NAV_DURATION = 850;
+const NAV_STAGGER = 45;
+const TITLE_DURATION = 1050;
+const TITLE_DELAY = 140;
+const TITLE_STAGGER = 120;
+// Same motion and opacity curves as Kerimov's SceneImageReveal.
+const IMAGE_DURATION = 1150;
+const IMAGE_DELAY = 220;
+const IMAGE_STAGGER = 75;
+const RISE_DISTANCE = 0.1;
+const OVERSHOOT = 1.0;
 
-const ease = "expo.out";
+const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
 
-const HERO_DURATION = 1.25;
-const META_DURATION = 1;
-const IMAGE_DURATION = 1.1;
+function easeOutBack(t: number) {
+  const c = OVERSHOOT;
+  return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2);
+}
+
+function smoothstep(t: number, min: number, max: number) {
+  const x = clamp01((t - min) / (max - min));
+  return x * x * (3 - 2 * x);
+}
+
+function imageKeyframes(distance: number): Keyframe[] {
+  // Sample the original curves, then interpolate linearly between samples.
+  return Array.from({ length: 121 }, (_, index) => {
+    const t = index / 120;
+    const landing = easeOutBack(t);
+    return {
+      offset: t,
+      transform: `translateY(${distance * (1 - landing)}px)`,
+      opacity: smoothstep(t, 0, 0.55),
+    };
+  });
+}
+
+function visible(element: HTMLElement | SVGElement) {
+  return element.getClientRects().length > 0;
+}
 
 export default function HomeReveal() {
-  const shouldReveal = useHomeRevealOnNavigation();
+  const pathname = usePathname();
+  const ready = usePreloaderReady();
+  const previousPath = useRef<string | null>(null);
+  const readyRef = useRef(ready);
+  const startRef = useRef<(() => void) | null>(null);
+
+  // Preparation happens on entry; playback waits for the counter to disappear.
+  useLayoutEffect(() => {
+    readyRef.current = ready;
+    if (ready) startRef.current?.();
+  }, [ready]);
 
   useLayoutEffect(() => {
-    if (!shouldReveal) return;
+    const previous = previousPath.current;
+    previousPath.current = pathname;
 
-    const root = document.querySelector<HTMLElement>("[data-home-reveal-root]");
+    // Never replay on project open/close. SelectedWork owns those transitions.
+    if (pathname !== "/" || previous?.startsWith("/projects/")) return;
 
-    if (!root) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (typeof Element.prototype.animate !== "function") return;
 
-    const reducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
+    const mobile = window.matchMedia("(max-width: 767px)").matches;
+    const animations = new Map<Element, Animation[]>();
+    let started = false;
+    let observer: MutationObserver | null = null;
+    let stopTimer: number | undefined;
 
-    if (reducedMotion) return;
+    // Web Animations are used here so we never write or clear GSAP's inline
+    // transforms on the project canvases. Only the intro animation is removed.
+    const add = (
+      element: HTMLElement | SVGElement,
+      from: Keyframe,
+      to: Keyframe,
+      duration: number,
+      delay: number,
+      easing = EASE,
+      keyframes?: Keyframe[],
+    ) => {
+      if (animations.has(element) || !visible(element)) return;
 
-    const isMobile = window.matchMedia("(max-width: 767px)").matches;
-
-    const hero = root.querySelector<HTMLElement>("h1");
-
-    const metaTexts = Array.from(
-      root.querySelectorAll<HTMLElement>("[data-intro-meta]"),
-    );
-
-    const portrait = isMobile
-      ? (root
-          .querySelector<HTMLImageElement>('img[src="/portrait.jpg"]')
-          ?.closest<HTMLElement>("figure") ?? null)
-      : root.querySelector<HTMLElement>(
-          'button[aria-label^="Portrait of Jonas Nygaard"]',
-        );
-
-    const covers = isMobile
-      ? Array.from(
-          root.querySelectorAll<HTMLElement>("#selected-work a"),
-        ).slice(0, 2)
-      : Array.from(
-          root.querySelectorAll<HTMLElement>(
-            'div[aria-hidden="true"].pointer-events-none.fixed.inset-0',
-          ),
-        )
-          .filter(
-            (element) =>
-              Boolean(element.style.zIndex) &&
-              Boolean(element.querySelector("canvas")),
-          )
-          .slice(0, 2);
-
-    // If Three.js covers haven't mounted yet,
-    // reveal the Selected Work container instead.
-    const workFallback =
-      !isMobile && covers.length === 0
-        ? root.querySelector<HTMLElement>("#selected-work")
-        : null;
-
-    const mediaTargets = covers.length
-      ? covers
-      : workFallback
-        ? [workFallback]
-        : [];
-
-    let heroSplit: SplitText | null = null;
-    let mobileObserver: IntersectionObserver | null = null;
-
-    if (hero) {
-      heroSplit = SplitText.create(hero, {
-        type: "lines",
-        mask: "lines",
-      });
-
-      gsap.set(heroSplit.lines, {
-        yPercent: 112,
-        autoAlpha: 0,
-      });
-    }
-
-    if (metaTexts.length) {
-      gsap.set(metaTexts, {
-        yPercent: 112,
-        autoAlpha: 0,
-      });
-    }
-
-    if (portrait) {
-      gsap.set(portrait, {
-        y: 70,
-        autoAlpha: 0,
-      });
-    }
-
-    if (mediaTargets.length) {
-      gsap.set(mediaTargets, {
-        y: isMobile ? 45 : workFallback ? 0 : 85,
-        autoAlpha: 0,
-      });
-    }
-
-    const timeline = gsap.timeline({
-      defaults: { ease },
-    });
-
-    // HERO TEXT
-    if (heroSplit?.lines.length) {
-      timeline.to(
-        heroSplit.lines,
-        {
-          yPercent: 0,
-          autoAlpha: 1,
-          duration: HERO_DURATION,
-          stagger: 0.11,
-        },
-        0.08,
-      );
-    }
-
-    // BOTTOM META
-    if (metaTexts.length) {
-      timeline.to(
-        metaTexts,
-        {
-          yPercent: 0,
-          autoAlpha: 1,
-          duration: META_DURATION,
-          stagger: 0.08,
-        },
-        0.2,
-      );
-    }
-
-    // PORTRAIT
-    if (portrait) {
-      timeline.to(
-        portrait,
-        {
-          y: 0,
-          autoAlpha: 1,
-          duration: IMAGE_DURATION,
-          ease: "power3.out",
-          onComplete: () => {
-            gsap.set(portrait, {
-              clearProps: "transform,opacity,visibility",
-            });
-          },
-        },
-        0.18,
-      );
-    }
-
-    // DESKTOP PROJECT IMAGES
-    if (!isMobile && mediaTargets.length) {
-      timeline.to(
-        mediaTargets,
-        {
-          y: 0,
-          autoAlpha: 1,
-          duration: IMAGE_DURATION,
-          stagger: 0.12,
-          ease: "power3.out",
-          onComplete: () => {
-            gsap.set(mediaTargets, {
-              clearProps: "transform,opacity,visibility",
-            });
-          },
-        },
-        0.28,
-      );
-    }
-
-    // MOBILE PROJECT IMAGES
-    if (isMobile && mediaTargets.length) {
-      timeline.call(
-        () => {
-          const animate = (element: HTMLElement) => {
-            gsap.to(element, {
-              y: 0,
-              autoAlpha: 1,
-              duration: 0.95,
-              ease: "power3.out",
-              onComplete: () => {
-                gsap.set(element, {
-                  clearProps: "transform,opacity,visibility",
-                });
-              },
-            });
-          };
-
-          if (!("IntersectionObserver" in window)) {
-            mediaTargets.forEach(animate);
-            return;
-          }
-
-          mobileObserver = new IntersectionObserver(
-            (entries) => {
-              entries.forEach((entry) => {
-                if (!entry.isIntersecting) return;
-
-                mobileObserver?.unobserve(entry.target);
-
-                animate(entry.target as HTMLElement);
-              });
-            },
-            {
-              threshold: 0.08,
-              rootMargin: "0px 0px -30px 0px",
-            },
-          );
-
-          mediaTargets.forEach((element) => {
-            mobileObserver?.observe(element);
-          });
-        },
-        undefined,
-        0.28,
-      );
-    }
-
-    // Restore original DOM structure
-    // after the heading reveal.
-    timeline.call(() => {
-      if (!heroSplit) return;
-
-      gsap.set(heroSplit.lines, {
-        clearProps: "transform,opacity,visibility",
-      });
-
-      heroSplit.revert();
-      heroSplit = null;
-    });
-
-    return () => {
-      timeline.kill();
-      mobileObserver?.disconnect();
-
-      if (heroSplit) {
-        gsap.set(heroSplit.lines, {
-          clearProps: "transform,opacity,visibility",
-        });
-
-        heroSplit.revert();
-      }
-
-      const elements = [
-        ...metaTexts,
-        ...(portrait ? [portrait] : []),
-        ...mediaTargets,
+      const effects = [
+        element.animate(keyframes ?? [from, to], {
+          duration,
+          delay,
+          easing,
+          fill: "both",
+        }),
       ];
 
-      gsap.killTweensOf(elements);
+      animations.set(element, effects);
 
-      gsap.set(elements, {
-        clearProps: "transform,opacity,visibility",
+      effects.forEach((animation) => {
+        animation.pause();
+        animation.currentTime = 0;
+
+        // Remove only the intro effect, leaving CSS and GSAP intact.
+        animation.finished.then(
+          () => animation.cancel(),
+          () => {},
+        );
+
+        if (started) animation.play();
       });
     };
-  }, [shouldReveal]);
+
+    const textFrom = { transform: "translateY(105%)", opacity: 0 };
+    const textTo = { transform: "translateY(0%)", opacity: 1 };
+    const imageFrom = { transform: "translateY(0px)", opacity: 0 };
+    const imageTo = { transform: "translateY(0px)", opacity: 1 };
+    const addImage = (element: HTMLElement, revealIndex: number) => {
+      add(
+        element,
+        imageFrom,
+        imageTo,
+        IMAGE_DURATION,
+        IMAGE_DELAY + revealIndex * IMAGE_STAGGER,
+        "linear",
+        imageKeyframes(window.innerHeight * RISE_DISTANCE),
+      );
+    };
+
+    const prepare = () => {
+      if (window.location.pathname !== "/") return;
+
+      if (!previous?.startsWith("/services")) {
+        const navTexts = Array.from(
+          document.querySelectorAll<HTMLElement>("header [data-intro-nav]"),
+        ).filter(visible);
+
+        navTexts.forEach((element, index) => {
+          add(element, textFrom, textTo, NAV_DURATION, index * NAV_STAGGER);
+        });
+      }
+
+      const root = document.querySelector<HTMLElement>(
+        "[data-home-reveal-root]",
+      );
+      const scope = root ?? document;
+      const hero = scope.querySelector<HTMLElement>(
+        '[aria-label="Introduction"] h1',
+      );
+
+      if (hero) {
+        const spans = Array.from(hero.children).filter(
+          (element): element is HTMLElement =>
+            element instanceof HTMLElement && visible(element),
+        );
+        const lines = spans.length ? spans : [hero];
+
+        lines.forEach((element, index) => {
+          add(
+            element,
+            { ...textFrom, clipPath: "inset(0 0 100% 0)" },
+            { ...textTo, clipPath: "inset(0)" },
+            TITLE_DURATION,
+            TITLE_DELAY + index * TITLE_STAGGER,
+          );
+        });
+      } else if (mobile) {
+        const title = scope.querySelector<HTMLElement>("main h1");
+        if (title) {
+          add(
+            title,
+            { ...textFrom, clipPath: "inset(0 0 100% 0)" },
+            { ...textTo, clipPath: "inset(0)" },
+            TITLE_DURATION,
+            TITLE_DELAY,
+          );
+        }
+      }
+
+      const cards = Array.from(
+        scope.querySelectorAll<HTMLElement>(
+          mobile ? "#selected-work a" : "[data-split-home-card]",
+        ),
+      ).slice(0, 2);
+
+      cards.forEach((element, index) => {
+        // Reveal the second cover first, regardless of desktop mount order.
+        const cardIndex = mobile
+          ? index
+          : Number(element.dataset.splitHomeCard ?? index);
+        const revealIndex = cardIndex === 1 ? 0 : 1;
+
+        addImage(element, revealIndex);
+      });
+
+      // Animate the inner Canvas wrapper, not the fixed portrait button.
+      // Its CSS centering and its hover coordinate system stay unchanged.
+      const portrait = mobile
+        ? scope.querySelector<HTMLImageElement>('img[src="/portrait.jpg"]')
+        : scope.querySelector<HTMLElement>(
+            'button[aria-label^="Portrait of"] > div',
+          );
+
+      if (portrait) {
+        addImage(portrait, 2);
+      }
+
+      // The side arrow is decorative; animate just the SVG, not its anchor.
+      const arrow = scope.querySelector<SVGElement>(
+        "#selected-work > div > svg",
+      );
+      if (arrow) {
+        add(
+          arrow,
+          { transform: "translateY(20px)", opacity: 0 },
+          imageTo,
+          850,
+          IMAGE_DELAY + 2 * IMAGE_STAGGER,
+        );
+      }
+
+      scope
+        .querySelectorAll<HTMLElement>("[data-intro-meta]")
+        .forEach((element, index) => {
+          add(
+            element,
+            textFrom,
+            textTo,
+            850,
+            TITLE_DELAY + index * NAV_STAGGER,
+          );
+        });
+    };
+
+    const start = () => {
+      if (started || !readyRef.current || window.location.pathname !== "/")
+        return;
+      prepare();
+      started = true;
+      animations.forEach((effects) =>
+        effects.forEach((animation) => animation.play()),
+      );
+
+      // A late-mounted Canvas is also revealed, but never observed indefinitely.
+      stopTimer = window.setTimeout(() => observer?.disconnect(), 6000);
+    };
+
+    startRef.current = start;
+    observer = new MutationObserver(prepare);
+    observer.observe(document.body, { childList: true, subtree: true });
+    prepare();
+    start();
+
+    // Native history navigation can begin before Next commits a new pathname.
+    const stopOnProject = () => {
+      if (window.location.pathname === "/") return;
+      observer?.disconnect();
+      animations.forEach((effects) =>
+        effects.forEach((animation) => animation.cancel()),
+      );
+    };
+    window.addEventListener("popstate", stopOnProject);
+
+    return () => {
+      startRef.current = null;
+      observer?.disconnect();
+      window.clearTimeout(stopTimer);
+      window.removeEventListener("popstate", stopOnProject);
+      animations.forEach((effects) =>
+        effects.forEach((animation) => animation.cancel()),
+      );
+    };
+  }, [pathname]);
 
   return null;
 }

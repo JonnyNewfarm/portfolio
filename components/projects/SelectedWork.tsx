@@ -1,10 +1,8 @@
 "use client";
 
 import { Canvas } from "@react-three/fiber";
-import { useTexture } from "@react-three/drei";
 import { useRouter } from "next/navigation";
 import gsap from "gsap";
-import { SplitText } from "gsap/SplitText";
 import {
   useCallback,
   useEffect,
@@ -23,16 +21,22 @@ import ProjectSplitCover from "./ProjectSplitCover";
 import ProjectSidePanel from "./ProjectSidePanel";
 import SplitProjectCursor from "./SplitProjectCursor";
 
-gsap.registerPlugin(SplitText);
-
 const HISTORY_KEY = "__portfolioProjectOpened";
-const OPEN_DURATION = 0.78;
-const CLOSE_DURATION = 0.68;
+const OPEN_DURATION = 0.68;
+const CLOSE_DURATION = 0.62;
 const PANEL_DURATION = 0.32;
 const PANEL_CLOSE_DURATION = 0.35;
 const PANEL_DELAY = 0.12;
 const HANDOFF_DURATION = 0.12;
 const PANEL_EASE = "power2.inOut";
+
+// Same reveal timing and curves as the previous WebGL gallery.
+const GALLERY_START = 0.24;
+const GALLERY_DURATION = 0.72;
+const IMAGE_FADE_STAGGER = 0.14;
+const IMAGE_FADE_DURATION = 0.58;
+const IMAGE_START_SCALE = 0.9;
+const imageFadeEase = (p: number) => p * p * (3 - 2 * p);
 
 type Phase = "home" | "opening" | "open" | "closing";
 
@@ -68,7 +72,6 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
   // The existing ImageCard still owns the movement out of the hero.
   const progress = useRef({ value: directProject ? 1 : 0 });
   const handoff = useRef({ value: directProject ? 1 : 0 });
-  const galleryReveal = useRef({ value: directProject ? 1 : 0 });
   const closing = useRef(false);
   const hits = useRef(new Map<string, Hit>());
   const cameras = useRef(new Map<number, THREE.Camera>());
@@ -80,41 +83,41 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
   const backdropRef = useRef<HTMLDivElement>(null);
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
-  const paragraphSplit = useRef<SplitText | null>(null);
-  const revertSplits = useCallback(() => {
-    paragraphSplit.current?.revert();
-    paragraphSplit.current = null;
-  }, []);
 
   const { ref: homeAnchor, rect: homeRect } = useHomeAnchor();
 
-  // Warm the existing Drei texture cache after the home reveal.
-  // No extra Canvas, GPU upload or changes to the opening timeline.
+  // Sync the DOM cover to the same progress the existing hero plane uses.
+  const syncCoverOpacity = useCallback(() => {
+    if (firstTarget.current) {
+      firstTarget.current.style.opacity = String(handoff.current.value);
+    }
+  }, []);
+
+  // Warm only the first two gallery images per visible project in the
+  // browser cache, without creating any Three.js textures for the gallery.
   useEffect(() => {
     if (selected !== null) return;
 
     const visibleProjects = projects.slice(0, 2);
-    const maxImages = Math.max(
-      0,
-      ...visibleProjects.map((p) => p.images.length),
-    );
     const sources = Array.from(
       new Set(
-        Array.from({ length: Math.max(0, maxImages - 1) }, (_, i) =>
-          visibleProjects.map((p) => p.images[i + 1]),
-        )
-          .flat()
+        [1, 2]
+          .flatMap((index) => visibleProjects.map((p) => p.images[index]))
           .filter(Boolean),
       ),
     );
-
+    const images: HTMLImageElement[] = [];
     let index = 0;
     let timer: number | undefined;
 
     const preloadNext = () => {
       if (phaseRef.current !== "home" || index >= sources.length) return;
 
-      useTexture.preload(sources[index++]);
+      const image = new window.Image();
+      image.decoding = "async";
+      image.fetchPriority = "low";
+      image.src = sources[index++];
+      images.push(image);
 
       if (index < sources.length) {
         timer = window.setTimeout(preloadNext, 180);
@@ -125,6 +128,7 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
 
     return () => {
       if (timer !== undefined) window.clearTimeout(timer);
+      images.length = 0;
     };
   }, [projects, selected]);
 
@@ -144,7 +148,6 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
       if (selectedRef.current !== null || !projects[index]) return;
       console.time("Opening delay");
       timelineRef.current?.kill();
-      revertSplits();
       previousFocus.current =
         document.activeElement instanceof HTMLElement
           ? document.activeElement
@@ -152,7 +155,6 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
       closing.current = false;
       progress.current.value = 0;
       handoff.current.value = 0;
-      galleryReveal.current.value = 0;
       pendingIndex.current = null;
       setCoverReady(false);
       onHover(null);
@@ -167,7 +169,7 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
         }
       }
     },
-    [onHover, projects, updatePhase, revertSplits],
+    [onHover, projects, updatePhase],
   );
 
   const closeImage = useCallback(
@@ -209,7 +211,6 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
       const tl = gsap.timeline({
         paused: true,
         onComplete: () => {
-          revertSplits();
           const next = pendingIndex.current;
           pendingIndex.current = null;
           selectedRef.current = null;
@@ -271,7 +272,12 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
         );
       tl.to(
         handoff.current,
-        { value: 0, duration: swap, ease: "power1.inOut" },
+        {
+          value: 0,
+          duration: swap,
+          ease: "power1.inOut",
+          onUpdate: syncCoverOpacity,
+        },
         0,
       );
       tl.to(
@@ -292,7 +298,7 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
 
       tl.play();
     },
-    [onHover, openImage, projects, router, updatePhase, revertSplits],
+    [onHover, openImage, projects, router, updatePhase, syncCoverOpacity],
   );
 
   const onCoverReady = useCallback(() => {
@@ -303,18 +309,25 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
     setCoverReady(true);
   }, []);
 
-  // Set up the reveal before paint; keep the hero visible while the cover warms up.
+  // Set up the reveal before paint; the DOM cover supplies its intrinsic aspect ratio.
   useLayoutEffect(() => {
     if (selected === null) return;
     const alreadyOpen = phaseRef.current === "open";
-    galleryReveal.current.value = alreadyOpen ? 1 : 0;
     const panel = panelRef.current;
     const dialog = dialogRef.current;
     const meta = dialog?.querySelector<HTMLElement>("[data-split-cover-meta]");
-    if (panel)
+    if (panel) {
       gsap.set(panel, {
         autoAlpha: alreadyOpen ? 1 : 0,
       });
+      if (!alreadyOpen) {
+        gsap.set(panel.querySelectorAll("[data-split-gallery-image]"), {
+          opacity: 0,
+          scale: IMAGE_START_SCALE,
+          transformOrigin: "50% 50%",
+        });
+      }
+    }
     if (backdropRef.current)
       gsap.set(backdropRef.current, { autoAlpha: alreadyOpen ? 1 : 0 });
     if (controlsRef.current)
@@ -337,22 +350,12 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
     const hasHomeCover = selected < 2 && Boolean(homeRect);
     const duration = hasHomeCover ? t(OPEN_DURATION) : 0;
     const panel = panelRef.current;
-    const summary = panel?.querySelector<HTMLElement>("[data-split-summary]");
-    revertSplits();
-    if (summary && !instant) {
-      paragraphSplit.current = SplitText.create(summary, {
-        type: "lines",
-        mask: "lines",
-      });
-      gsap.set(paragraphSplit.current.lines, { yPercent: 110, opacity: 0 });
-    }
     const meta = dialogRef.current?.querySelector<HTMLElement>(
       "[data-split-cover-meta]",
     );
     const tl = gsap.timeline({
       paused: true,
       onComplete: () => {
-        revertSplits();
         if (!closing.current) {
           updatePhase("open");
         }
@@ -367,6 +370,9 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
           autoAlpha: 1,
           duration: t(0.34),
           ease: "power2.inOut",
+          onComplete: () => {
+            gsap.set("[data-split-home-card]", { filter: "none" });
+          },
         },
         0,
       );
@@ -381,25 +387,38 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
         },
         t(PANEL_DELAY),
       );
-    // Reveal the paragraph line by line, without moving the panel.
-    if (paragraphSplit.current)
-      tl.to(
-        paragraphSplit.current.lines,
-        {
-          yPercent: 0,
-          opacity: 1,
-          duration: t(0.48),
-          stagger: t(0.065),
-          ease: "power3.out",
-        },
-        t(0.22),
-      );
-    // Reveal the actual WebGL images in place, one after another.
-    tl.to(
-      galleryReveal.current,
-      { value: 1, duration: t(0.72), ease: "none" },
-      t(0.24),
-    );
+    // Reveal DOM images with the original smoothstep fade and cubic scale.
+    // Both copies of a gallery image use the same stagger for infinite scroll.
+    panel
+      ?.querySelectorAll<HTMLElement>("[data-split-gallery-image]")
+      .forEach((image) => {
+        const index = Number(image.dataset.splitGalleryImage);
+        const start = t(
+          GALLERY_START +
+            GALLERY_DURATION * Math.min(index, 3) * IMAGE_FADE_STAGGER,
+        );
+        const duration = t(GALLERY_DURATION * IMAGE_FADE_DURATION);
+        tl.to(
+          image,
+          {
+            opacity: 1,
+            duration,
+            ease: imageFadeEase,
+            clearProps: "opacity",
+          },
+          start,
+        );
+        tl.to(
+          image,
+          {
+            scale: 1,
+            duration,
+            ease: "power2.out",
+            clearProps: "transform",
+          },
+          start,
+        );
+      });
     if (controlsRef.current)
       tl.to(
         controlsRef.current,
@@ -426,21 +445,25 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
     // Handoff only after the original cover arrives at its destination.
     tl.to(
       handoff.current,
-      { value: 1, duration: t(HANDOFF_DURATION), ease: "power1.inOut" },
+      {
+        value: 1,
+        duration: t(HANDOFF_DURATION),
+        ease: "power1.inOut",
+        onUpdate: syncCoverOpacity,
+      },
       duration,
     );
     tl.play();
     return () => {
       if (timelineRef.current === tl) tl.kill();
     };
-  }, [selected, coverReady, updatePhase, revertSplits]);
+  }, [selected, coverReady, updatePhase, syncCoverOpacity]);
 
   useLayoutEffect(() => {
     return () => {
       timelineRef.current?.kill();
-      revertSplits();
     };
-  }, [revertSplits]);
+  }, []);
 
   useLayoutEffect(() => {
     if (selected === null) return;
@@ -527,20 +550,31 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
       `}</style>
       <section
         id="selected-work"
-        className="pointer-events-none absolute bottom-[7%] left-[3.1%] z-20"
+        aria-label="Selected work"
+        className="pointer-events-none absolute left-[29px] top-[calc(50%_-_40px)] z-20 -translate-y-1/2"
       >
-        <div className="relative h-[15px] md:h-[18px]">
-          <h2
-            aria-hidden={phase !== "home"}
-            className="absolute -left-2 top-[48px] md:top-[50px] whitespace-nowrap text-[clamp(15px,1.25vw,22px)] font-bold uppercase leading-none tracking-[-0.015em]"
+        <div
+          aria-hidden="true"
+          className="absolute left-[320px] top-[67%] -translate-y-1/2"
+        >
+          <svg
+            width="28"
+            height="28"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="square"
           >
-            Selected work
-          </h2>
+            <path d="M21 12H4M12 4L4 12L12 20" />
+          </svg>
         </div>
+
+        {/* Keep the original anchor size and coordinate system. */}
         <div
           ref={homeAnchor}
           aria-hidden="true"
-          className="-ml-4 mt-3 h-[190px] w-[min(90vw,520px)] md:h-[220px]"
+          className="-ml-4 h-[190px] w-[min(90vw,520px)] md:h-[220px]"
         />
       </section>
 
@@ -556,6 +590,12 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
 
       {homeRect &&
         projects.slice(0, 2).map((project, index) => {
+          const dimmed =
+            (phase === "home" &&
+              hovered !== null &&
+              hovered !== `cover-${index}`) ||
+            (phase === "opening" && selected !== index);
+
           return (
             <div
               key={project.slug}
@@ -571,7 +611,14 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
               }}
             >
               {/* Inner wrapper: HomeReveal can still animate the outer Canvas container. */}
-              <div data-split-home-card={index} className="h-full w-full">
+              <div
+                data-split-home-card={index}
+                className="h-full w-full transition-[filter] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
+                style={{
+                  filter: dimmed ? "blur(1px) brightness(0.85)" : "none",
+                  transitionDuration: phase === "home" ? "400ms" : "0ms",
+                }}
+              >
                 <Canvas
                   frameloop={phase === "open" ? "demand" : "always"}
                   camera={{
@@ -662,7 +709,7 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
           <div
             ref={controlsRef}
             data-lenis-prevent
-            className="fixed left-0 top-0 z-[10005] flex w-[41%] items-center justify-between pl-[3.1vw] pr-[1.2vw] py-[3.2svh] text-[clamp(16px,1.35vw,23px)] font-semibold leading-none tracking-[-0.015em]"
+            className="fixed left-0 top-0 z-[10005] flex w-[41%] items-center justify-between pl-5 pr-0 py-5 text-[clamp(16px,1.35vw,23px)] font-semibold leading-none tracking-[-0.015em]"
             style={{
               color: "var(--foreground)",
               opacity: 0,
@@ -679,15 +726,12 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
             project={activeProject}
             target={firstTarget}
             handoff={handoff}
-            moving={phase !== "open"}
             onReady={onCoverReady}
           />
           <ProjectSidePanel
             key={`panel-${activeProject.slug}`}
             project={activeProject}
             panelRef={panelRef}
-            galleryReveal={galleryReveal}
-            moving={phase !== "open"}
           />
           <SplitProjectCursor
             disabled={phase !== "open"}
