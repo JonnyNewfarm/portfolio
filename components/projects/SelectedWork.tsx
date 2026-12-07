@@ -620,6 +620,7 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
                 }}
               >
                 <Canvas
+                  style={{ pointerEvents: "none" }}
                   frameloop={phase === "open" ? "demand" : "always"}
                   camera={{
                     position: [0, 0, 8.5],

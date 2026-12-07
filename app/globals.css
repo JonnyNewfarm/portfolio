@@ -3,6 +3,7 @@
 @theme inline {
   --font-sans: var(--font-satoshi);
   --font-display: var(--font-satoshi);
+  
 }
 
 :root {

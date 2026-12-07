@@ -25,7 +25,7 @@ export default function HeroIntro() {
         <span
           className="
             hidden whitespace-nowrap md:col-start-1 md:col-span-8 md:inline-flex md:items-start
-            font-black text-[min(8.2vw,13svh)] leading-[0.85]
+            font-black  text-[min(8.2vw,13svh)] leading-[0.85]
           "
         >
           NEWFARM
