@@ -734,14 +734,14 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
             project={activeProject}
             panelRef={panelRef}
           />
-          <SplitProjectCursor
-            disabled={phase !== "open"}
-            panelRef={panelRef}
-            coverRef={firstTarget}
-            onCloseProject={() => closeImage()}
-          />
         </div>
       )}
+      <SplitProjectCursor
+        disabled={phase === "home" || phase === "closing"}
+        panelRef={panelRef}
+        coverRef={firstTarget}
+        onCloseProject={() => closeImage()}
+      />
     </>
   );
 }

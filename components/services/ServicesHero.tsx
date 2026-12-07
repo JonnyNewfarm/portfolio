@@ -29,7 +29,17 @@ function RevealLine({
     <>
       {words.map((word, index) => (
         <span key={index}>
-          <span className="inline-block overflow-hidden align-top pb-[0.12em] -mb-[0.12em]">
+          <span
+            className="
+              inline-block
+              align-top
+              pb-[0.12em]
+              -mb-[0.12em]
+            "
+            style={{
+              clipPath: "inset(0 -0.15em)",
+            }}
+          >
             <motion.span
               className="inline-block"
               initial={reducedMotion ? false : { y: "115%" }}
