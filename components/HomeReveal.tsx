@@ -133,6 +133,26 @@ export default function HomeReveal() {
 
     const prepare = () => {
       if (window.location.pathname !== "/") return;
+      if (mobile) {
+        const hero = document.querySelector<HTMLElement>("[data-mobile-hero]");
+
+        const navbar = document.querySelector<HTMLElement>(
+          "[data-portfolio-navbar]",
+        );
+
+        if (!hero || !navbar) return;
+
+        const from = { opacity: 0 };
+        const to = { opacity: 1 };
+
+        const duration = 1000;
+        const easing = "cubic-bezier(0.45, 0, 0.55, 1)";
+
+        add(navbar, from, to, duration, 0, easing);
+        add(hero, from, to, duration, 0, easing);
+
+        return;
+      }
 
       if (!previous?.startsWith("/services")) {
         const navTexts = Array.from(
@@ -199,14 +219,14 @@ export default function HomeReveal() {
 
       // Animate the inner Canvas wrapper, not the fixed portrait button.
       // Its CSS centering and its hover coordinate system stay unchanged.
-      const portrait = mobile
-        ? scope.querySelector<HTMLImageElement>('img[src="/portrait.jpg"]')
-        : scope.querySelector<HTMLElement>(
-            'button[aria-label^="Portrait of"] > div',
-          );
+      if (!mobile) {
+        const portrait = scope.querySelector<HTMLElement>(
+          'button[aria-label^="Portrait of"] > div',
+        );
 
-      if (portrait) {
-        addImage(portrait, 2);
+        if (portrait) {
+          addImage(portrait, 2);
+        }
       }
 
       // The side arrow is decorative; animate just the SVG, not its anchor.

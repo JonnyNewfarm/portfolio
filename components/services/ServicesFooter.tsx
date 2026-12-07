@@ -46,6 +46,7 @@ export default function ServicesFooter() {
         cursor-pointer
         items-center
         gap-1.5
+        whitespace-nowrap
         transition-opacity
         duration-300
         hover:opacity-50
@@ -77,21 +78,22 @@ export default function ServicesFooter() {
     <footer
       className="
         w-full
-        px-[3%]
+        px-3
         pb-4
         pt-6
         font-sans
         text-[10px]
         font-extrabold
         uppercase
+        md:px-[3%]
         md:pb-8
         md:pt-8
         md:text-[clamp(12px,0.95vw,16px)]
       "
     >
       {/* MOBILE */}
-      <div className="grid grid-cols-2 items-end gap-4 md:hidden">
-        <div className="flex flex-col items-start gap-2">
+      <div className="grid grid-cols-6 items-end gap-x-3 md:hidden">
+        <div className="col-span-4 flex flex-col items-start gap-2">
           <span className="tabular-nums">LOCAL TIME {localTime}</span>
 
           <span>OSLO, NORWAY</span>
@@ -99,11 +101,7 @@ export default function ServicesFooter() {
           <span>© 2026 JONAS NYGAARD</span>
         </div>
 
-        <div className="flex flex-col items-start gap-2">
-          {backToTop}
-
-          <span>AVAILABLE FOR WORK</span>
-        </div>
+        <div className="col-span-2 flex justify-end self-end">{backToTop}</div>
       </div>
 
       {/* DESKTOP */}
@@ -113,8 +111,6 @@ export default function ServicesFooter() {
         <span>OSLO, NORWAY</span>
 
         <span className="tabular-nums">LOCAL TIME {localTime}</span>
-
-        <span>AVAILABLE FOR WORK</span>
 
         {backToTop}
       </div>
