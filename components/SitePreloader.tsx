@@ -58,7 +58,6 @@ function preloadImage(src: string): Promise<void> {
 }
 
 export default function SitePreloader({ children, entryPath }: Props) {
-  // Use the initial route only; internal navigation never restarts the loader.
   const [initialPath] = useState(entryPath);
   const [hadIntro] = useState(() => !introCompleted);
   const [finished, setFinished] = useState(() => introCompleted);
@@ -127,6 +126,7 @@ export default function SitePreloader({ children, entryPath }: Props) {
 
     renderProgress();
 
+    // Only preload portfolio images on the homepage.
     const sources = isHomeEntry
       ? [
           ...new Set([
@@ -134,9 +134,7 @@ export default function SitePreloader({ children, entryPath }: Props) {
             ...PROJECTS.slice(0, 2).map((project) => project.images[0]),
           ]),
         ]
-      : initialPath.startsWith("/services")
-        ? ["/work/ker-1.jpg", "/work/cal-1.jpg", "/work/ker-5.jpg"]
-        : [];
+      : [];
 
     const totalTasks = sources.length + 2;
     let completedTasks = 0;
@@ -179,9 +177,8 @@ export default function SitePreloader({ children, entryPath }: Props) {
 
             ready = Boolean(hero) && Boolean(portrait) && covers.length >= 2;
           } else if (initialPath.startsWith("/services")) {
-            ready =
-              Boolean(content.querySelector("#services")) &&
-              (isMobile || Boolean(content.querySelector("#services canvas")));
+            // Services contains no WebGL scenes.
+            ready = Boolean(content.querySelector("#services"));
           } else {
             ready = Boolean(content.querySelector("main"));
           }
@@ -214,6 +211,7 @@ export default function SitePreloader({ children, entryPath }: Props) {
           ? document.fonts.ready.then(advanceProgress, advanceProgress)
           : Promise.resolve().then(advanceProgress),
       );
+
       tasks.push(waitForPage().then(advanceProgress));
 
       const safety = new Promise<void>((resolve) => {
@@ -230,11 +228,13 @@ export default function SitePreloader({ children, entryPath }: Props) {
         0,
         MIN_DISPLAY - (performance.now() - startedAt),
       );
+
       if (remaining) {
         await new Promise<void>((resolve) => {
           minimumTimer = window.setTimeout(resolve, remaining);
         });
       }
+
       if (cancelled) return;
 
       await new Promise<void>((resolve) => {
@@ -247,14 +247,15 @@ export default function SitePreloader({ children, entryPath }: Props) {
           onComplete: resolve,
         });
       });
+
       if (cancelled) return;
 
       await new Promise<void>((resolve) => {
         minimumTimer = window.setTimeout(resolve, reducedMotion ? 0 : 220);
       });
+
       if (cancelled) return;
 
-      // Counter-only intro: no name, portfolio text, flights or side movement.
       gsap.set(content, { autoAlpha: 1 });
 
       if (reducedMotion) {
@@ -303,7 +304,7 @@ export default function SitePreloader({ children, entryPath }: Props) {
             touchAction: "none",
           }}
         >
-          <div className="relative whitespace-nowrap text-center text-[16px] font-extrabold leading-none tracking-[-0.02em]  xl:text-[20px]">
+          <div className="relative whitespace-nowrap text-center text-[16px] font-bold leading-none tracking-[-0.02em] xl:text-[20px]">
             <span aria-hidden="true" className="invisible block">
               888
             </span>

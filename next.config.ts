@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
     agentFeedback: true,
   },
 
-  cacheComponents: true,
+  cacheComponents: false,
   partialPrefetching: false,
 
   turbopack: {
