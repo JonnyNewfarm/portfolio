@@ -7,8 +7,8 @@
 }
 
 :root {
-  --background: #f4f2f2;
-  --foreground: #211f1e;
+ --background: #fdfdfd;
+--foreground: #0c0c0c;
   --split-bg: var(--background);
   --split-fg: var(--foreground);
 }
@@ -40,7 +40,7 @@ body {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-inter-tight), Arial, sans-serif;
+  font-family: var(--font-satoshi), Arial, sans-serif;
   font-weight: 700;
 }
 

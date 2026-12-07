@@ -11,6 +11,7 @@ const lines = [
   "MOTION AND INTERACTION.",
   "I LIKE TO MAKE THE WEB",
   "FEEL LESS ORDINARY.",
+  "WHAT I OFFER ↓",
 ];
 
 function RevealLine({
@@ -42,6 +43,7 @@ function RevealLine({
               {word}
             </motion.span>
           </span>
+
           {index < words.length - 1 ? " " : null}
         </span>
       ))}
@@ -65,55 +67,38 @@ export default function ServicesHero() {
         md:pb-[min(14vw,180px)]
       "
     >
-      <div
+      <h1
         className="
           text-[clamp(22px,4vw,44px)]
           font-black
-          leading-[0.94]
+          leading-[0.90]
           tracking-[-0.045em]
-          md:text-[min(6.25vw,10svh,80px)]
+          md:text-[6.35vw]
         "
       >
-        <h1>
-          {lines.map((line, index) => {
-            const offset = lines
-              .slice(0, index)
-              .reduce((total, item) => total + item.split(" ").length, 0);
+        {lines.map((line, index) => {
+          const offset = lines
+            .slice(0, index)
+            .reduce((total, item) => total + item.split(" ").length, 0);
 
-            return (
-              <span
-                key={index}
-                className={`block ${index >= 4 ? "ml-[8.3333%]" : ""}`}
-              >
-                <RevealLine
-                  text={line}
-                  offset={offset}
-                  reducedMotion={reducedMotion}
-                />
-              </span>
-            );
-          })}
-        </h1>
+          const indent =
+            index === 4
+              ? "ml-[8.3333%] md:ml-[calc((100%+20px)/12)]"
+              : index >= 5
+                ? "ml-[16.6667%] md:ml-[calc((100%+20px)/6)]"
+                : "";
 
-        <a
-          href="#services"
-          aria-label="Explore my services"
-          className="
-            ml-[8.3333%]
-            block
-            w-fit
-            transition-opacity
-            duration-300
-            hover:opacity-50
-          "
-        >
-          <RevealLine
-            text="WHAT I OFFER ↓"
-            offset={lines.join(" ").split(" ").length}
-            reducedMotion={reducedMotion}
-          />
-        </a>
-      </div>
+          return (
+            <span key={index} className={`block ${indent}`}>
+              <RevealLine
+                text={line}
+                offset={offset}
+                reducedMotion={reducedMotion}
+              />
+            </span>
+          );
+        })}
+      </h1>
     </section>
   );
 }

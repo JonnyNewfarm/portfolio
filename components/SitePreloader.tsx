@@ -35,9 +35,11 @@ function preloadImage(src: string): Promise<void> {
 
     const done = () => {
       if (settled) return;
+
       settled = true;
       image.onload = null;
       image.onerror = null;
+
       resolve();
     };
 
@@ -60,7 +62,10 @@ function preloadImage(src: string): Promise<void> {
 export default function SitePreloader({ children, entryPath }: Props) {
   const [initialPath] = useState(entryPath);
   const [hadIntro] = useState(() => !introCompleted);
+
+  const [ready, setReady] = useState(() => introCompleted);
   const [finished, setFinished] = useState(() => introCompleted);
+
   const [theme, setTheme] = useState<"light" | "dark">("light");
 
   const contentRef = useRef<HTMLDivElement>(null);
@@ -72,6 +77,7 @@ export default function SitePreloader({ children, entryPath }: Props) {
 
     const updateTheme = () => {
       const stored = localStorage.getItem("theme");
+
       const next =
         html.dataset.theme === "light" || html.dataset.theme === "dark"
           ? html.dataset.theme
@@ -87,6 +93,7 @@ export default function SitePreloader({ children, entryPath }: Props) {
     updateTheme();
 
     const observer = new MutationObserver(updateTheme);
+
     observer.observe(html, {
       attributes: true,
       attributeFilter: ["data-theme"],
@@ -101,14 +108,19 @@ export default function SitePreloader({ children, entryPath }: Props) {
     const content = contentRef.current;
     const overlay = overlayRef.current;
     const countText = countTextRef.current;
+
     if (!content || !overlay || !countText) return;
 
     const isHomeEntry = initialPath === "/";
+
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
+
     const isMobile = window.matchMedia("(max-width: 767px)").matches;
+
     const oldOverflow = document.body.style.overflow;
+
     document.body.style.overflow = "hidden";
 
     let cancelled = false;
@@ -116,17 +128,18 @@ export default function SitePreloader({ children, entryPath }: Props) {
     let frame = 0;
     let safetyTimer = 0;
     let minimumTimer = 0;
+
     let exitTween: gsap.core.Tween | null = null;
+
     const startedAt = performance.now();
     const progress = { value: 1 };
 
     const renderProgress = () => {
-      countText.textContent = `${Math.max(1, Math.round(Math.min(100, progress.value)))}\u2009%`;
+      countText.textContent = `${Math.max(1, Math.floor(Math.min(100, progress.value)))}\u2009%`;
     };
 
     renderProgress();
 
-    // Only preload portfolio images on the homepage.
     const sources = isHomeEntry
       ? [
           ...new Set([
@@ -137,10 +150,12 @@ export default function SitePreloader({ children, entryPath }: Props) {
       : [];
 
     const totalTasks = sources.length + 2;
+
     let completedTasks = 0;
 
     const advanceProgress = () => {
       if (cancelled || loadingFinished) return;
+
       completedTasks++;
 
       gsap.to(progress, {
@@ -162,28 +177,30 @@ export default function SitePreloader({ children, entryPath }: Props) {
             return;
           }
 
-          let ready = false;
+          let pageReady = false;
 
           if (isHomeEntry) {
             const hero = content.querySelector("main h1");
+
             const portrait = isMobile
               ? content.querySelector('img[src="/portrait.jpg"]')
               : content.querySelector(
                   'button[aria-label^="Portrait of Jonas Nygaard"] canvas',
                 );
+
             const covers = isMobile
               ? content.querySelectorAll("#selected-work a")
               : content.querySelectorAll("[data-split-home-card] canvas");
 
-            ready = Boolean(hero) && Boolean(portrait) && covers.length >= 2;
+            pageReady =
+              Boolean(hero) && Boolean(portrait) && covers.length >= 2;
           } else if (initialPath.startsWith("/services")) {
-            // Services contains no WebGL scenes.
-            ready = Boolean(content.querySelector("#services"));
+            pageReady = Boolean(content.querySelector("#services"));
           } else {
-            ready = Boolean(content.querySelector("main"));
+            pageReady = Boolean(content.querySelector("main"));
           }
 
-          if (ready || performance.now() - began > 4000) {
+          if (pageReady || performance.now() - began > 4000) {
             resolve();
             return;
           }
@@ -196,8 +213,11 @@ export default function SitePreloader({ children, entryPath }: Props) {
 
     const finish = () => {
       if (cancelled) return;
+
       introCompleted = true;
+
       document.body.style.overflow = oldOverflow;
+
       setFinished(true);
     };
 
@@ -219,9 +239,11 @@ export default function SitePreloader({ children, entryPath }: Props) {
       });
 
       await Promise.race([Promise.allSettled(tasks), safety]);
+
       if (cancelled) return;
 
       loadingFinished = true;
+
       window.clearTimeout(safetyTimer);
 
       const remaining = Math.max(
@@ -250,19 +272,24 @@ export default function SitePreloader({ children, entryPath }: Props) {
 
       if (cancelled) return;
 
-      await new Promise<void>((resolve) => {
-        minimumTimer = window.setTimeout(resolve, reducedMotion ? 0 : 220);
+      // REVEAL IMMEDIATELY AT 100%
+
+      progress.value = 100;
+      renderProgress();
+
+      gsap.set(content, {
+        autoAlpha: 1,
       });
 
-      if (cancelled) return;
-
-      gsap.set(content, { autoAlpha: 1 });
+      // Start HomeReveal immediately.
+      setReady(true);
 
       if (reducedMotion) {
         finish();
         return;
       }
 
+      // Fade out the preloader at the same time.
       exitTween = gsap.to(overlay, {
         autoAlpha: 0,
         duration: EXIT_DURATION,
@@ -275,19 +302,24 @@ export default function SitePreloader({ children, entryPath }: Props) {
 
     return () => {
       cancelled = true;
+
       window.clearTimeout(safetyTimer);
       window.clearTimeout(minimumTimer);
+
       cancelAnimationFrame(frame);
+
       exitTween?.kill();
+
       gsap.killTweensOf(progress);
+
       document.body.style.overflow = oldOverflow;
     };
   }, [hadIntro, initialPath]);
 
   return (
     <>
-      <PreloaderReadyContext.Provider value={finished}>
-        <div ref={contentRef} style={finished ? undefined : { opacity: 0 }}>
+      <PreloaderReadyContext.Provider value={ready}>
+        <div ref={contentRef} style={ready ? undefined : { opacity: 0 }}>
           {children}
         </div>
       </PreloaderReadyContext.Provider>
@@ -308,11 +340,12 @@ export default function SitePreloader({ children, entryPath }: Props) {
             <span aria-hidden="true" className="invisible block">
               888
             </span>
+
             <span
               ref={countTextRef}
               className="absolute inset-0 flex items-center justify-center"
             >
-              1%
+              1&#8201;%
             </span>
           </div>
         </div>

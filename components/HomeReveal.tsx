@@ -105,6 +105,13 @@ export default function HomeReveal() {
       easing = EASE,
       keyframes?: Keyframe[],
     ) => {
+      if (
+        previous?.startsWith("/services") &&
+        pathname === "/" &&
+        element.closest("header, [data-portfolio-navbar]")
+      ) {
+        return;
+      }
       if (animations.has(element) || !visible(element)) {
         return;
       }
