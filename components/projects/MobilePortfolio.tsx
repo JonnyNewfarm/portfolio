@@ -187,7 +187,11 @@ function MobileProjectDetail({ project }: { project: Project }) {
   ];
 
   return (
-    <main className="min-h-svh overflow-x-hidden text-inherit">
+    <main
+      data-mobile-project
+      className="min-h-svh overflow-x-hidden text-inherit"
+    >
+      {" "}
       {/* PROJECT TITLE */}
       <section className="px-[4vw] pt-[clamp(88px,24vw,128px)] pb-[3vw]">
         {" "}
@@ -201,10 +205,9 @@ function MobileProjectDetail({ project }: { project: Project }) {
             tracking-[-0.045em]
           "
         >
-          <RevealWords text={project.title} delay={0.08} />
+          {project.title}{" "}
         </h1>
       </section>
-
       {/* PROJECT IMAGES */}
       <section
         aria-label={`${project.title} gallery`}
@@ -227,7 +230,6 @@ function MobileProjectDetail({ project }: { project: Project }) {
           </figure>
         ))}
       </section>
-
       {/* CREDITS + LIVE LINK */}
       <section
         className="
@@ -304,7 +306,6 @@ function MobileProjectDetail({ project }: { project: Project }) {
           </a>
         )}
       </section>
-
       <ServicesFooter />
     </main>
   );
