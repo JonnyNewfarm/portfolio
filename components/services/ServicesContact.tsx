@@ -44,13 +44,15 @@ export default function ServicesContact() {
           className="
             col-start-2
             col-span-5
-            text-[clamp(17px,4.5vw,26px)]
-            font-medium
-            leading-[1.12]
-            tracking-[-0.025em]
-            md:col-start-7
-            md:col-span-5
-            md:text-[clamp(22px,2vw,34px)]
+
+            text-[clamp(22px,5vw,32px)]
+            font-bold
+            leading-[0.9]
+            tracking-[-0.04em]
+
+            md:col-start-5
+            md:col-span-7
+            md:text-[2.9vw]
           "
         >
           {description}

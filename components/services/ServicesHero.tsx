@@ -4,23 +4,19 @@ import { motion, useReducedMotion } from "framer-motion";
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
-const lines = [
-  "I'M AN INDEPENDENT",
-  "DESIGNER AND DEVELOPER",
-  "WITH A LOVE FOR TYPOGRAPHY,",
-  "MOTION AND INTERACTION.",
-  "I LIKE TO MAKE THE WEB",
-  "FEEL LESS ORDINARY.",
-  "WHAT I OFFER ↓",
-];
+const intro =
+  "I design and develop custom websites, creative portfolios and interactive digital experiences for businesses, brands and individuals. Combining thoughtful design, modern technology and subtle animations, I create distinctive websites with a focus on detail, performance and usability.";
 
-function RevealLine({
+const approach =
+  "My approach is rooted in simplicity and curiosity, exploring how typography, composition and interaction can work together to create meaningful and memorable digital experiences.";
+
+function RevealText({
   text,
-  offset,
+  offset = 0,
   reducedMotion,
 }: {
   text: string;
-  offset: number;
+  offset?: number;
   reducedMotion: boolean;
 }) {
   const words = text.split(" ");
@@ -33,8 +29,9 @@ function RevealLine({
             className="
               inline-block
               align-top
-              pb-[0.12em]
-              -mb-[0.12em]
+              indent-0
+              pb-[0.15em]
+              -mb-[0.15em]
             "
             style={{
               clipPath: "inset(0 -0.15em)",
@@ -46,7 +43,7 @@ function RevealLine({
               animate={{ y: "0%" }}
               transition={{
                 duration: reducedMotion ? 0 : 0.65,
-                delay: reducedMotion ? 0 : 0.15 + (offset + index) * 0.025,
+                delay: reducedMotion ? 0 : 0.15 + (offset + index) * 0.018,
                 ease,
               }}
             >
@@ -77,38 +74,45 @@ export default function ServicesHero() {
         md:pb-[min(14vw,180px)]
       "
     >
-      <h1
+      <div
         className="
-          text-[clamp(22px,4vw,44px)]
-          font-black
-          leading-[0.90]
-          tracking-[-0.045em]
-          md:text-[6.35vw]
+          grid
+          grid-cols-12
+          gap-x-3
+          gap-y-[0.4em]
+
+          text-[clamp(26px,5vw,44px)]
+          font-[650]
+          leading-[0.9]
+          tracking-[-0.03em]
+
+          md:gap-x-5
+          md:text-[4.55vw]
         "
       >
-        {lines.map((line, index) => {
-          const offset = lines
-            .slice(0, index)
-            .reduce((total, item) => total + item.split(" ").length, 0);
+        <h1
+          className="
+            col-span-12
+            indent-[16.6667%]
+            md:indent-[calc((100%+20px)/4)]
+          "
+        >
+          <RevealText text={intro} reducedMotion={reducedMotion} />
+        </h1>
 
-          const indent =
-            index === 4
-              ? "ml-[8.3333%] md:ml-[calc((100%+20px)/12)]"
-              : index >= 5
-                ? "ml-[16.6667%] md:ml-[calc((100%+20px)/6)]"
-                : "";
-
-          return (
-            <span key={index} className={`block ${indent}`}>
-              <RevealLine
-                text={line}
-                offset={offset}
-                reducedMotion={reducedMotion}
-              />
-            </span>
-          );
-        })}
-      </h1>
+        <p
+          className="
+            col-span-12
+            md:col-span-8
+          "
+        >
+          <RevealText
+            text={approach}
+            offset={intro.split(" ").length}
+            reducedMotion={reducedMotion}
+          />
+        </p>
+      </div>
     </section>
   );
 }

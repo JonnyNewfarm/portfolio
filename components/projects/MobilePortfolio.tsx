@@ -8,6 +8,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import type { Project } from "@/sanity/getProjects";
 import SmoothScroll from "../services/ServicesSmoothScroll";
 import ServicesFooter from "../services/ServicesFooter";
+import { div } from "three/src/nodes/math/OperatorNode.js";
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
@@ -181,9 +182,10 @@ function MobileHome({ projects }: { projects: Project[] }) {
 
 function MobileProjectDetail({ project }: { project: Project }) {
   const credits = [
+    { label: "Year", value: project.year },
+
     { label: "Design", value: project.design },
     { label: "Dev", value: project.dev },
-    { label: "Year", value: project.year },
   ];
 
   return (
@@ -191,10 +193,9 @@ function MobileProjectDetail({ project }: { project: Project }) {
       data-mobile-project
       className="min-h-svh overflow-x-hidden text-inherit"
     >
-      {" "}
       {/* PROJECT TITLE */}
+
       <section className="px-[4vw] pt-[clamp(88px,24vw,128px)] pb-[3vw]">
-        {" "}
         <h1
           className="
             font-sans
@@ -205,10 +206,12 @@ function MobileProjectDetail({ project }: { project: Project }) {
             tracking-[-0.045em]
           "
         >
-          {project.title}{" "}
+          {project.title}
         </h1>
       </section>
+
       {/* PROJECT IMAGES */}
+
       <section
         aria-label={`${project.title} gallery`}
         className="flex flex-col gap-[3.5vw] px-[4vw]"
@@ -230,7 +233,9 @@ function MobileProjectDetail({ project }: { project: Project }) {
           </figure>
         ))}
       </section>
-      {/* CREDITS + LIVE LINK */}
+
+      {/* CREDITS + WEBSITE */}
+
       <section
         className="
           px-[6vw]
@@ -259,53 +264,57 @@ function MobileProjectDetail({ project }: { project: Project }) {
               <dd className="min-w-0 text-right font-bold">{item.value}</dd>
             </div>
           ))}
-        </dl>
 
-        {project.liveUrl.trim() && (
-          <a
-            href={project.liveUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="
-              group
-              mt-[14vw]
-              inline-flex
-              w-fit
-              items-center
-              gap-2
-              text-[clamp(23px,7vw,32px)]
-              font-bold
-              uppercase
-              leading-none
-              tracking-[-0.04em]
-              transition-opacity
-              hover:opacity-65
-            "
-          >
-            LIVE LINK
-            <svg
-              aria-hidden="true"
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="
-                shrink-0
-                transition-transform
-                duration-300
-                group-hover:-translate-y-0.5
-                group-hover:translate-x-0.5
-              "
-            >
-              <path d="M5 19 19 5M8 5h11v11" />
-            </svg>
-          </a>
-        )}
+          {project.liveUrl?.trim() && (
+            <div className="flex items-start justify-between gap-4">
+              <dt>Website</dt>
+
+              <dd>
+                <a
+                  href={project.liveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="
+                    group
+                    inline-flex
+                    items-center
+                    justify-end
+                    gap-1.5
+                    font-bold
+                    transition-opacity
+                    duration-300
+                    hover:opacity-65
+                  "
+                >
+                  <span>Visit website</span>
+
+                  <svg
+                    aria-hidden="true"
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="
+                      shrink-0
+                      transition-transform
+                      duration-300
+                      group-hover:-translate-y-0.5
+                      group-hover:translate-x-0.5
+                    "
+                  >
+                    <path d="M5 19 19 5M8 5h11v11" />
+                  </svg>
+                </a>
+              </dd>
+            </div>
+          )}
+        </dl>
       </section>
+
       <ServicesFooter />
     </main>
   );

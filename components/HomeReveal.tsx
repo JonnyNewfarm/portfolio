@@ -18,14 +18,11 @@ const IMAGE_DELAY = 220;
 const IMAGE_STAGGER = 75;
 
 const RISE_DISTANCE = 0.15;
-const OVERSHOOT = 1.0;
 
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
 
-function easeOutBack(t: number) {
-  const c = OVERSHOOT;
-
-  return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2);
+function easeOutQuart(t: number) {
+  return 1 - Math.pow(1 - t, 4);
 }
 
 function smoothstep(t: number, min: number, max: number) {
@@ -37,7 +34,7 @@ function smoothstep(t: number, min: number, max: number) {
 function imageKeyframes(distance: number): Keyframe[] {
   return Array.from({ length: 121 }, (_, index) => {
     const t = index / 120;
-    const landing = easeOutBack(t);
+    const landing = easeOutQuart(t);
 
     return {
       offset: t,

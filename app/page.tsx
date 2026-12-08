@@ -12,7 +12,8 @@ export default async function Home() {
 
   return (
     <ResponsiveViewport projects={projects}>
-      <main data-home-reveal-root className="relative min-h-svh w-full">
+      <main className="relative h-svh w-full overflow-clip">
+        {" "}
         <div data-project-home-ui>
           <HeroIntro />
           <PortraitCard />
@@ -20,7 +21,6 @@ export default async function Home() {
             <BottomMeta />
           </div>
         </div>
-
         <SelectedWork projects={projects} />
       </main>
     </ResponsiveViewport>

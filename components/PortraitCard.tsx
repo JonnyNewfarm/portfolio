@@ -20,7 +20,7 @@ import { bendVertex } from "@/components/projects/projectShared";
 
 const IMAGE = "/portrait.jpg";
 
-const PLANE_WIDTH = 4.08;
+const PLANE_WIDTH = 3.8;
 const PLANE_HEIGHT = 4.25;
 
 const REST_YAW = 0;
@@ -433,7 +433,7 @@ export default function PortraitCard() {
         group
         fixed
         top-1/2
-        right-[20px]
+        right-[15px]
         -translate-y-1/2
         z-[35]
         block

@@ -8,26 +8,21 @@ const services = [
   {
     id: "web-design",
     title: "Web design",
-    items: ["UI/UX design", "Art direction", "Typography", "Visual identity"],
+    items: ["UI/UX design", "Typography"],
   },
   {
     id: "web-development",
     title: "Web development",
-    items: [
-      "Custom websites",
-      "Modern technologies",
-      "Responsive layouts",
-      "Performance",
-    ],
+    items: ["Modern technologies", "Responsive layout", "Performance", "SEO"],
   },
   {
     id: "motion-design",
     title: "Animation",
     items: [
       "Motion design",
-      "Micro-interactions",
+      "Micro interactions",
       "Creative transitions",
-      "Interactive WebGL",
+      "Interactivity",
     ],
   },
 ];
@@ -52,14 +47,16 @@ export default function ServicesShowcase() {
           items-start
           gap-x-3
           gap-y-8
+
           text-[clamp(17px,4.5vw,26px)]
           font-medium
-          leading-[1.12]
-          tracking-[-0.025em]
+          leading-[0.95]
+          tracking-[-0.035em]
+
           md:grid-cols-12
           md:gap-x-[20px]
           md:gap-y-0
-          md:text-[clamp(22px,2vw,34px)]
+          md:text-[2.4vw]
         "
       >
         {/* SERVICES LABEL */}
@@ -75,7 +72,7 @@ export default function ServicesShowcase() {
           className="
             col-start-1
             col-span-6
-            md:col-start-3
+            md:col-start-1
             md:col-span-3
             md:row-start-1
           "
@@ -90,11 +87,11 @@ export default function ServicesShowcase() {
             col-span-6
             flex
             flex-col
-            gap-5
+            gap-6
             md:col-start-7
             md:col-span-6
             md:row-start-1
-            md:gap-[1.1vw]
+            md:gap-[1em]
           "
         >
           {services.map((service, index) => (
@@ -119,8 +116,14 @@ export default function ServicesShowcase() {
             >
               {/* NUMBER */}
 
-              <span className="col-start-1 row-start-1 tabular-nums">
-                {String(index + 1).padStart(2, "0")}
+              <span
+                className="
+                  col-start-1
+                  row-start-1
+                  tabular-nums
+                "
+              >
+                ({index + 1})
               </span>
 
               {/* SERVICE */}
@@ -130,11 +133,13 @@ export default function ServicesShowcase() {
                   col-start-2
                   col-span-5
                   row-start-1
+                  md:col-start-3
+                  md:col-span-4
                 "
               >
-                <h3>{service.title}</h3>
+                <h3 className="font-semibold">{service.title}</h3>
 
-                <ul className="pl-[0.8em]">
+                <ul>
                   {service.items.map((item) => (
                     <li key={item}>{item}</li>
                   ))}

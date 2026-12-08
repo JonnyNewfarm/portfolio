@@ -52,7 +52,7 @@ export default function ServicesFooter() {
         hover:opacity-50
       "
     >
-      BACK TO TOP
+      Back to top
       <svg
         width="13"
         height="13"
@@ -82,9 +82,8 @@ export default function ServicesFooter() {
         pb-4
         pt-6
         font-sans
-        text-[10px]
-        font-extrabold
-        uppercase
+        text-[14px]
+        font-bold
         md:px-[3%]
         md:pb-8
         md:pt-8
@@ -93,12 +92,12 @@ export default function ServicesFooter() {
     >
       {/* MOBILE */}
       <div className="grid grid-cols-6 items-end gap-x-3 md:hidden">
-        <div className="col-span-4 flex flex-col items-start gap-2">
-          <span className="tabular-nums">LOCAL TIME {localTime}</span>
+        <div className="col-span-4 flex flex-col items-start gap-3">
+          <span className="tabular-nums">Local time {localTime}</span>
 
-          <span>OSLO, NORWAY</span>
+          <span>Oslo, Norway</span>
 
-          <span>© 2026 JONAS NYGAARD</span>
+          <span>© 2026 Jonas Nygaard</span>
         </div>
 
         <div className="col-span-2 flex justify-end self-end">{backToTop}</div>
@@ -106,11 +105,11 @@ export default function ServicesFooter() {
 
       {/* DESKTOP */}
       <div className="hidden items-center justify-between gap-4 md:flex">
-        <span>© 2026 JONAS NYGAARD</span>
+        <span>© 2026 Jonas Nygaard</span>
 
-        <span>OSLO, NORWAY</span>
+        <span>Oslo, NORWAY</span>
 
-        <span className="tabular-nums">LOCAL TIME {localTime}</span>
+        <span className="tabular-nums">Local {localTime}</span>
 
         {backToTop}
       </div>

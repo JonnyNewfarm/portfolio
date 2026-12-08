@@ -1,35 +1,14 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import localFont from "next/font/local";
+import { Geist } from "next/font/google";
 import { GoogleTagManager } from "@next/third-parties/google";
 
 import "./globals.css";
 import PortfolioShell from "@/components/PortfolioShell";
 
-const satoshi = localFont({
-  src: [
-    {
-      path: "../public/fonts/Satoshi-Regular.woff2",
-      weight: "400",
-      style: "normal",
-    },
-    {
-      path: "../public/fonts/Satoshi-Medium.woff2",
-      weight: "500",
-      style: "normal",
-    },
-    {
-      path: "../public/fonts/Satoshi-Bold.woff2",
-      weight: "700",
-      style: "normal",
-    },
-    {
-      path: "../public/fonts/Satoshi-Black.woff2",
-      weight: "900",
-      style: "normal",
-    },
-  ],
-  variable: "--font-satoshi",
+const geist = Geist({
+  subsets: ["latin"],
+  variable: "--font-geist",
   display: "swap",
 });
 
@@ -75,8 +54,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={satoshi.variable}>
-      <body className={satoshi.className}>
+    <html lang="en" className={geist.variable}>
+      <body className={geist.className}>
         <PortfolioShell>{children}</PortfolioShell>
 
         <GoogleTagManager gtmId="GTM-NX4HM8MZ" />
