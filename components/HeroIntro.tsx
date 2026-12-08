@@ -14,14 +14,6 @@ export default function HeroIntro() {
           md:grid md:grid-cols-12 md:items-end md:gap-x-[20px]
         "
       >
-        <span className="block md:hidden">
-          DESIGNER &amp; DEVELOPER
-          <br />
-          CRAFTING INTERACTIVE DIGITAL
-          <br />
-          EXPERIENCES.
-        </span>
-
         <span
           className="
             hidden whitespace-nowrap md:col-start-1 md:col-span-8 md:inline-flex md:items-start

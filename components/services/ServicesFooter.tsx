@@ -87,7 +87,7 @@ export default function ServicesFooter() {
         md:px-[3%]
         md:pb-8
         md:pt-8
-        md:text-[clamp(12px,0.95vw,16px)]
+        md:text-[clamp(12px,1.2vw,16px)]
       "
     >
       {/* MOBILE */}
@@ -109,7 +109,7 @@ export default function ServicesFooter() {
 
         <span>Oslo, NORWAY</span>
 
-        <span className="tabular-nums">Local {localTime}</span>
+        <span className="tabular-nums">Local time {localTime}</span>
 
         {backToTop}
       </div>
