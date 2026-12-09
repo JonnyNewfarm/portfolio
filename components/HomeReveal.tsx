@@ -5,13 +5,24 @@ import { usePathname } from "next/navigation";
 import { usePreloaderReady } from "@/components/SitePreloader";
 
 const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
+const TITLE_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 const NAV_DURATION = 850;
 const NAV_STAGGER = 45;
 
-const TITLE_DURATION = 1050;
+const TITLE_DURATION = 1100;
 const TITLE_DELAY = 140;
-const TITLE_STAGGER = 120;
+
+const LETTER_DELAYS = [
+  100, // N
+  210, // E
+  35, // W
+  0, // F
+  155, // A
+  65, // R
+  115, // M
+  240, // TM
+];
 
 const IMAGE_DURATION = 1150;
 const IMAGE_DELAY = 220;
@@ -86,10 +97,11 @@ export default function HomeReveal() {
       return;
     }
 
-    const animations = new Map<Element, Animation[]>();
+    const animations = new Map<Element, Animation>();
 
     let started = false;
     let mobilePrepared = false;
+
     let observer: MutationObserver | null = null;
     let stopTimer: number | undefined;
 
@@ -109,32 +121,29 @@ export default function HomeReveal() {
       ) {
         return;
       }
+
       if (animations.has(element) || !visible(element)) {
         return;
       }
 
-      const effects = [
-        element.animate(keyframes ?? [from, to], {
-          duration,
-          delay,
-          easing,
-          fill: "both",
-        }),
-      ];
-
-      animations.set(element, effects);
-
-      effects.forEach((animation) => {
-        animation.pause();
-        animation.currentTime = 0;
-
-        animation.finished.then(
-          () => animation.cancel(),
-          () => {},
-        );
-
-        if (started) animation.play();
+      const animation = element.animate(keyframes ?? [from, to], {
+        duration,
+        delay,
+        easing,
+        fill: "both",
       });
+
+      animations.set(element, animation);
+
+      animation.pause();
+      animation.currentTime = 0;
+
+      animation.finished.then(
+        () => animation.cancel(),
+        () => {},
+      );
+
+      if (started) animation.play();
     };
 
     const textFrom = {
@@ -172,9 +181,12 @@ export default function HomeReveal() {
     const prepare = () => {
       if (window.location.pathname !== pathname) return;
 
-      // ========================================
-      // MOBILE — HOME + PROJECT DETAILS
-      // ========================================
+      const navTexts = Array.from(
+        document.querySelectorAll<HTMLElement>("header [data-intro-nav]"),
+      ).filter(visible);
+
+      // MOBILE
+
       if (mobile) {
         if (mobilePrepared || started) return;
 
@@ -182,18 +194,14 @@ export default function HomeReveal() {
           pathname === "/" ? "[data-mobile-hero]" : "[data-mobile-project]",
         );
 
-        const navTexts = Array.from(
-          document.querySelectorAll<HTMLElement>("header [data-intro-nav]"),
-        ).filter(visible);
+        if (!content || !visible(content) || !navTexts.length) {
+          return;
+        }
 
-        if (!content || !visible(content) || !navTexts.length) return;
-
-        // Navbar — same reveal as desktop
         navTexts.forEach((element, index) => {
-          add(element, textFrom, textTo, 850, index * 25);
+          add(element, textFrom, textTo, NAV_DURATION, index * 25);
         });
 
-        // Typography
         content
           .querySelectorAll<HTMLElement>("figcaption > span, h1")
           .forEach((element, index) => {
@@ -214,7 +222,6 @@ export default function HomeReveal() {
             );
           });
 
-        // Image — same motion curve as desktop, shorter distance
         const image = content.querySelector<HTMLImageElement>("img");
 
         if (image) {
@@ -234,52 +241,61 @@ export default function HomeReveal() {
         return;
       }
 
-      // ========================================
-      // DESKTOP — EXISTING ANIMATIONS
-      // ========================================
-
-      const navTexts = Array.from(
-        document.querySelectorAll<HTMLElement>("header [data-intro-nav]"),
-      ).filter(visible);
+      // DESKTOP NAVBAR
 
       navTexts.forEach((element, index) => {
         add(element, textFrom, textTo, NAV_DURATION, index * NAV_STAGGER);
       });
 
-      const root = document.querySelector<HTMLElement>(
-        "[data-home-reveal-root]",
-      );
+      // NEWFARM
 
-      const scope = root ?? document;
+      const letters = Array.from(
+        document.querySelectorAll<HTMLElement>("[data-intro-letter]"),
+      ).filter(visible);
 
-      const hero = scope.querySelector<HTMLElement>(
-        '[aria-label="Introduction"] h1',
-      );
-
-      if (hero) {
-        const spans = Array.from(hero.children).filter(
-          (element): element is HTMLElement =>
-            element instanceof HTMLElement && visible(element),
+      letters.forEach((letter, index) => {
+        add(
+          letter,
+          {
+            transform: "translateY(115%)",
+          },
+          {
+            transform: "translateY(0%)",
+          },
+          TITLE_DURATION,
+          TITLE_DELAY + (LETTER_DELAYS[index] ?? 0),
+          TITLE_EASE,
         );
+      });
 
-        const lines = spans.length ? spans : [hero];
+      // PORTRAIT
 
-        lines.forEach((element, index) => {
-          add(
-            element,
-            {
-              ...textFrom,
-              clipPath: "inset(0 0 100% 0)",
-            },
-            {
-              ...textTo,
-              clipPath: "inset(0)",
-            },
-            TITLE_DURATION,
-            TITLE_DELAY + index * TITLE_STAGGER,
-          );
-        });
+      const portrait = document.querySelector<HTMLElement>(
+        "[data-intro-portrait]",
+      );
+
+      if (portrait) {
+        add(
+          portrait,
+          {
+            transform: "translateY(105%)",
+          },
+          {
+            transform: "translateY(0%)",
+          },
+          1150,
+          TITLE_DELAY + 180,
+          TITLE_EASE,
+        );
       }
+
+      const scope =
+        document.querySelector<HTMLElement>("[data-home-reveal-root]") ??
+        document.querySelector<HTMLElement>("main");
+
+      if (!scope) return;
+
+      // PROJECT IMAGES
 
       const cards = Array.from(
         scope.querySelectorAll<HTMLElement>("[data-split-home-card]"),
@@ -288,18 +304,10 @@ export default function HomeReveal() {
       cards.forEach((element, index) => {
         const cardIndex = Number(element.dataset.splitHomeCard ?? index);
 
-        const revealIndex = cardIndex === 1 ? 0 : 1;
-
-        addImage(element, revealIndex);
+        addImage(element, cardIndex === 1 ? 0 : 1);
       });
 
-      const portrait = scope.querySelector<HTMLElement>(
-        'button[aria-label^="Portrait of"] > div',
-      );
-
-      if (portrait) {
-        addImage(portrait, 2);
-      }
+      // ARROW
 
       const arrow = scope.querySelector<SVGElement>(
         "#selected-work > div > svg",
@@ -313,10 +321,12 @@ export default function HomeReveal() {
             opacity: 0,
           },
           imageTo,
-          850,
+          NAV_DURATION,
           IMAGE_DELAY + 2 * IMAGE_STAGGER,
         );
       }
+
+      // OSLO / LOCAL TIME
 
       scope
         .querySelectorAll<HTMLElement>("[data-intro-meta]")
@@ -325,7 +335,7 @@ export default function HomeReveal() {
             element,
             textFrom,
             textTo,
-            850,
+            NAV_DURATION,
             TITLE_DELAY + index * NAV_STAGGER,
           );
         });
@@ -346,8 +356,8 @@ export default function HomeReveal() {
 
       started = true;
 
-      animations.forEach((effects) => {
-        effects.forEach((animation) => animation.play());
+      animations.forEach((animation) => {
+        animation.play();
       });
 
       if (mobile) {
@@ -377,8 +387,8 @@ export default function HomeReveal() {
 
       observer?.disconnect();
 
-      animations.forEach((effects) => {
-        effects.forEach((animation) => animation.cancel());
+      animations.forEach((animation) => {
+        animation.cancel();
       });
     };
 
@@ -393,8 +403,8 @@ export default function HomeReveal() {
 
       window.removeEventListener("popstate", stopOnNavigation);
 
-      animations.forEach((effects) => {
-        effects.forEach((animation) => animation.cancel());
+      animations.forEach((animation) => {
+        animation.cancel();
       });
     };
   }, [pathname]);

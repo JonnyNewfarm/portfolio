@@ -30,7 +30,6 @@ export default function BottomMeta() {
         parts.find((part) => part.type === type)?.value ?? "";
 
       setLocalTime(`${getPart("hour")}:${getPart("minute")}`);
-
       setTimeZone(getPart("timeZoneName") || "CET");
     };
 
@@ -38,47 +37,79 @@ export default function BottomMeta() {
 
     const interval = window.setInterval(updateTime, 30_000);
 
-    return () => {
-      window.clearInterval(interval);
-    };
+    return () => window.clearInterval(interval);
   }, []);
 
   return (
-    <div
-      className="
-        pointer-events-none
-        fixed
-        bottom-[3.2svh]
-        right-[3.2vw]
-        z-20
-        flex
-        items-center
-        justify-end
-        gap-[clamp(30px,4.5vw,90px)]
-        whitespace-nowrap
-        text-[clamp(13px,1.2vw,18px)]
-        font-extrabold
-        uppercase
-        leading-none
-        tracking-[-0.015em]
+    <>
+      {/* DESKTOP LOCATION */}
 
-        max-md:bottom-[2.5svh]
-        max-md:left-[5vw]
-        max-md:right-[5vw]
-        max-md:justify-between
-        max-md:gap-3
-        max-md:text-[12px]
-      "
-    >
-      <IntroText>
-        <span className="hidden lg:block"> Oslo, Norway</span>
-      </IntroText>
+      <div
+        className="
+          pointer-events-none
+          absolute
+          inset-x-0
+          top-1/2
+          z-20
+          hidden
+          -translate-y-1/2
+          grid-cols-12
+          gap-x-[20px]
+          px-[20px]
+          lg:grid
+        "
+      >
+        <div
+          className="
+            col-start-10
+            col-span-3
+            flex
+            flex-col
+            items-start
+            whitespace-nowrap
+            font-semibold
+            text-[clamp(24px,2.7vw,52px)]
+            leading-[0.95]
+            tracking-[-0.035em]
+          "
+        >
+          <IntroText>Oslo, Norway</IntroText>
 
-      <IntroText>
-        {localTime} ({timeZone})
-      </IntroText>
+          <IntroText>
+            {localTime} {timeZone}
+          </IntroText>
+        </div>
+      </div>
 
-      <IntroText>PORTFOLIO 2026</IntroText>
-    </div>
+      {/* MOBILE / TABLET */}
+
+      <div
+        className="
+          pointer-events-none
+          fixed
+          bottom-[2.5svh]
+          left-[5vw]
+          right-[5vw]
+          z-20
+          flex
+          items-center
+          justify-between
+          gap-3
+          whitespace-nowrap
+          text-[12px]
+          font-extrabold
+          uppercase
+          leading-none
+          tracking-[-0.015em]
+          lg:hidden
+        "
+      >
+        <IntroText>
+          {localTime} ({timeZone})
+        </IntroText>
+
+        <IntroText>PORTFOLIO 2026</IntroText>
+      </div>
+    </>
   );
 }

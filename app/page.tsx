@@ -16,8 +16,7 @@ export default async function Home() {
         {" "}
         <div data-project-home-ui>
           <HeroIntro />
-          <PortraitCard />
-          <div className="md:hidden">
+          <div className="">
             <BottomMeta />
           </div>
         </div>

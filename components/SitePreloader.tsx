@@ -9,11 +9,13 @@ import {
   useState,
   type ReactNode,
 } from "react";
+
 import { PROJECTS } from "@/lib/projects";
 
 const MAX_WAIT = 8500;
-const MIN_DISPLAY = 1100;
-const EXIT_DURATION = 0.55;
+const COUNT_DURATION = 1.5;
+const FINAL_DURATION = 0.3;
+const EXIT_DURATION = 0.65;
 
 let introCompleted = false;
 
@@ -31,12 +33,14 @@ type Props = {
 function preloadImage(src: string): Promise<void> {
   return new Promise((resolve) => {
     const image = new window.Image();
+
     let settled = false;
 
     const done = () => {
       if (settled) return;
 
       settled = true;
+
       image.onload = null;
       image.onerror = null;
 
@@ -55,7 +59,9 @@ function preloadImage(src: string): Promise<void> {
     image.onerror = done;
     image.src = src;
 
-    if (image.complete && image.naturalWidth > 0) decode();
+    if (image.complete && image.naturalWidth > 0) {
+      decode();
+    }
   });
 }
 
@@ -71,6 +77,10 @@ export default function SitePreloader({ children, entryPath }: Props) {
   const contentRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const countTextRef = useRef<HTMLSpanElement>(null);
+
+  /*
+   * THEME
+   */
 
   useLayoutEffect(() => {
     const html = document.documentElement;
@@ -102,6 +112,10 @@ export default function SitePreloader({ children, entryPath }: Props) {
     return () => observer.disconnect();
   }, []);
 
+  /*
+   * PRELOADER
+   */
+
   useLayoutEffect(() => {
     if (!hadIntro) return;
 
@@ -113,32 +127,51 @@ export default function SitePreloader({ children, entryPath }: Props) {
 
     const isHomeEntry = initialPath === "/";
 
+    const isMobile = window.matchMedia("(max-width: 767px)").matches;
+
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
-
-    const isMobile = window.matchMedia("(max-width: 767px)").matches;
 
     const oldOverflow = document.body.style.overflow;
 
     document.body.style.overflow = "hidden";
 
     let cancelled = false;
-    let loadingFinished = false;
     let frame = 0;
     let safetyTimer = 0;
-    let minimumTimer = 0;
 
     let exitTween: gsap.core.Tween | null = null;
 
-    const startedAt = performance.now();
-    const progress = { value: 1 };
+    const progress = { value: 0 };
+
+    /*
+     * COUNTER
+     */
 
     const renderProgress = () => {
-      countText.textContent = `${Math.max(1, Math.floor(Math.min(100, progress.value)))}\u2009%`;
+      const value = Math.max(0, Math.min(100, Math.floor(progress.value)));
+
+      countText.textContent = String(value).padStart(3, "0");
     };
 
     renderProgress();
+
+    const animateCount = (value: number, duration: number) =>
+      new Promise<void>((resolve) => {
+        gsap.to(progress, {
+          value,
+          duration: reducedMotion ? 0 : duration,
+          ease: "none",
+          overwrite: true,
+          onUpdate: renderProgress,
+          onComplete: resolve,
+        });
+      });
+
+    /*
+     * PRELOAD ASSETS
+     */
 
     const sources = isHomeEntry
       ? [
@@ -149,23 +182,9 @@ export default function SitePreloader({ children, entryPath }: Props) {
         ]
       : [];
 
-    const totalTasks = sources.length + 2;
-
-    let completedTasks = 0;
-
-    const advanceProgress = () => {
-      if (cancelled || loadingFinished) return;
-
-      completedTasks++;
-
-      gsap.to(progress, {
-        value: Math.min(96, (completedTasks / totalTasks) * 96),
-        duration: reducedMotion ? 0 : 0.8,
-        ease: "power2.out",
-        overwrite: true,
-        onUpdate: renderProgress,
-      });
-    };
+    /*
+     * WAIT FOR PAGE
+     */
 
     const waitForPage = () =>
       new Promise<void>((resolve) => {
@@ -182,18 +201,19 @@ export default function SitePreloader({ children, entryPath }: Props) {
           if (isHomeEntry) {
             const hero = content.querySelector("main h1");
 
-            const portrait = isMobile
-              ? content.querySelector('img[src="/portrait.jpg"]')
-              : content.querySelector(
-                  'button[aria-label^="Portrait of Jonas Nygaard"] canvas',
-                );
+            const portrait = content.querySelector<HTMLImageElement>(
+              'img[alt="Portrait of Jonas Nygaard"], img[src="/portrait.jpg"]',
+            );
+
+            const portraitReady = Boolean(
+              portrait && portrait.complete && portrait.naturalWidth > 0,
+            );
 
             const covers = isMobile
               ? content.querySelectorAll("#selected-work a")
               : content.querySelectorAll("[data-split-home-card] canvas");
 
-            pageReady =
-              Boolean(hero) && Boolean(portrait) && covers.length >= 2;
+            pageReady = Boolean(hero) && portraitReady && covers.length >= 2;
           } else if (initialPath.startsWith("/services")) {
             pageReady = Boolean(content.querySelector("#services"));
           } else {
@@ -211,6 +231,10 @@ export default function SitePreloader({ children, entryPath }: Props) {
         check();
       });
 
+    /*
+     * FINISH
+     */
+
     const finish = () => {
       if (cancelled) return;
 
@@ -221,67 +245,47 @@ export default function SitePreloader({ children, entryPath }: Props) {
       setFinished(true);
     };
 
+    /*
+     * START
+     */
+
     const start = async () => {
-      const tasks: Promise<unknown>[] = sources.map((src) =>
-        preloadImage(src).then(advanceProgress),
-      );
+      const tasks: Promise<unknown>[] = sources.map((src) => preloadImage(src));
 
-      tasks.push(
-        document.fonts
-          ? document.fonts.ready.then(advanceProgress, advanceProgress)
-          : Promise.resolve().then(advanceProgress),
-      );
+      tasks.push(document.fonts ? document.fonts.ready : Promise.resolve());
 
-      tasks.push(waitForPage().then(advanceProgress));
+      tasks.push(waitForPage());
 
       const safety = new Promise<void>((resolve) => {
         safetyTimer = window.setTimeout(resolve, MAX_WAIT);
       });
 
-      await Promise.race([Promise.allSettled(tasks), safety]);
+      const assetsReady = Promise.race([Promise.allSettled(tasks), safety]);
+
+      // Count smoothly while assets are loading.
+
+      await Promise.all([animateCount(90, COUNT_DURATION), assetsReady]);
 
       if (cancelled) return;
-
-      loadingFinished = true;
 
       window.clearTimeout(safetyTimer);
 
-      const remaining = Math.max(
-        0,
-        MIN_DISPLAY - (performance.now() - startedAt),
-      );
+      // Finish counter.
 
-      if (remaining) {
-        await new Promise<void>((resolve) => {
-          minimumTimer = window.setTimeout(resolve, remaining);
-        });
-      }
+      await animateCount(100, FINAL_DURATION);
 
       if (cancelled) return;
-
-      await new Promise<void>((resolve) => {
-        gsap.to(progress, {
-          value: 100,
-          duration: reducedMotion ? 0 : 0.95,
-          ease: "power2.inOut",
-          overwrite: true,
-          onUpdate: renderProgress,
-          onComplete: resolve,
-        });
-      });
-
-      if (cancelled) return;
-
-      // REVEAL IMMEDIATELY AT 100%
 
       progress.value = 100;
+
       renderProgress();
+
+      // Reveal website.
 
       gsap.set(content, {
         autoAlpha: 1,
       });
 
-      // Start HomeReveal immediately.
       setReady(true);
 
       if (reducedMotion) {
@@ -289,7 +293,6 @@ export default function SitePreloader({ children, entryPath }: Props) {
         return;
       }
 
-      // Fade out the preloader at the same time.
       exitTween = gsap.to(overlay, {
         autoAlpha: 0,
         duration: EXIT_DURATION,
@@ -304,7 +307,6 @@ export default function SitePreloader({ children, entryPath }: Props) {
       cancelled = true;
 
       window.clearTimeout(safetyTimer);
-      window.clearTimeout(minimumTimer);
 
       cancelAnimationFrame(frame);
 
@@ -329,25 +331,38 @@ export default function SitePreloader({ children, entryPath }: Props) {
           ref={overlayRef}
           role="status"
           aria-label="Loading portfolio"
-          className="fixed inset-0 z-[20000] grid space-y-2 place-items-center overflow-hidden"
+          className="
+            fixed
+            inset-0
+            z-[20000]
+            grid
+            place-items-center
+            overflow-hidden
+          "
           style={{
-            backgroundColor: theme === "dark" ? "#0c0c0c" : "#f4f2f2",
-            color: theme === "dark" ? "#e7e3dd" : "#211f1e",
+            backgroundColor: theme === "dark" ? "#0c0c0c" : "#fafafa",
+
+            color: theme === "dark" ? "#e7e3dd" : "#0c0c0c",
+
             touchAction: "none",
           }}
         >
-          <div className="relative whitespace-nowrap text-center text-[16px] font-bold leading-none tracking-[-0.02em] xl:text-[20px]">
-            <span aria-hidden="true" className="invisible block">
-              888
-            </span>
-
-            <span
-              ref={countTextRef}
-              className="absolute inset-0 flex items-center justify-center"
-            >
-              1&#8201;%
-            </span>
-          </div>
+          <span
+            ref={countTextRef}
+            aria-hidden="true"
+            className="
+              w-[3ch]
+              text-right
+              text-[20px]
+              font-bold
+              tabular-nums
+              leading-none
+              tracking-normal
+              md:text-[24px]
+            "
+          >
+            000
+          </span>
         </div>
       )}
     </>
