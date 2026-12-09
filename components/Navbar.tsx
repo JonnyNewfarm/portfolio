@@ -26,6 +26,11 @@ function IntroText({ children }: { children: ReactNode }) {
 export default function Navbar() {
   const pathname = usePathname();
 
+  const isHome = pathname === "/";
+
+  const isServices =
+    pathname === "/services" || pathname.startsWith("/services/");
+
   const [theme, setTheme] = useState<Theme | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -94,6 +99,9 @@ export default function Navbar() {
   };
 
   const linkClass = "w-fit transition-opacity duration-300 hover:opacity-50";
+
+  const navLinkClass =
+    "w-fit transition-opacity duration-300 hover:opacity-100";
 
   return (
     <header
@@ -285,16 +293,23 @@ export default function Navbar() {
         >
           <Link
             href="/"
-            aria-current={pathname === "/" ? "page" : undefined}
-            className={`${linkClass} hidden md:block`}
+            aria-current={isHome ? "page" : undefined}
+            className={`
+              ${navLinkClass}
+              hidden md:block
+              ${isHome ? "opacity-100" : "opacity-40"}
+            `}
           >
             <IntroText>Home</IntroText>
           </Link>
 
           <Link
             href="/services"
-            aria-current={pathname === "/services" ? "page" : undefined}
-            className={linkClass}
+            aria-current={isServices ? "page" : undefined}
+            className={`
+              ${navLinkClass}
+              ${isServices ? "opacity-100" : "opacity-40"}
+            `}
           >
             <IntroText>Services</IntroText>
           </Link>
