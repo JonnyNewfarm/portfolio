@@ -32,7 +32,7 @@ export default function HeroIntro() {
             font-medium text-[min(4.2vw,6.7svh)] leading-[0.85]
           "
         >
-          2024 - 2026
+          Oslo, Norway
         </span>
       </h1>
     </section>
