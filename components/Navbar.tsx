@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 type Theme = "light" | "dark";
+type NavRoute = "/" | "/services";
 
 const LINKEDIN_URL = "https://www.linkedin.com/in/jonas-nygaard-0aa767366";
 const GITHUB_URL = "https://github.com/JonnyNewfarm";
@@ -23,6 +25,39 @@ function IntroText({ children }: { children: ReactNode }) {
   );
 }
 
+function NavigationDot() {
+  const reducedMotion = useReducedMotion();
+
+  return (
+    <motion.span
+      layoutId="navbar-active-dot"
+      aria-hidden="true"
+      initial={false}
+      transition={
+        reducedMotion
+          ? { duration: 0 }
+          : {
+              type: "spring",
+              stiffness: 450,
+              damping: 35,
+              mass: 0.8,
+            }
+      }
+      className="
+        pointer-events-none
+        absolute
+        -left-[0.7em]
+        inset-y-0
+        my-auto
+        h-[0.25em]
+        w-[0.25em]
+        rounded-full
+        bg-current
+      "
+    />
+  );
+}
+
 export default function Navbar() {
   const pathname = usePathname();
 
@@ -30,6 +65,17 @@ export default function Navbar() {
 
   const isServices =
     pathname === "/services" || pathname.startsWith("/services/");
+
+  const activeRoute: NavRoute | null = isHome
+    ? "/"
+    : isServices
+      ? "/services"
+      : null;
+
+  const [hoveredRoute, setHoveredRoute] = useState<NavRoute | null>(null);
+  const [focusedRoute, setFocusedRoute] = useState<NavRoute | null>(null);
+
+  const indicatorRoute = hoveredRoute ?? focusedRoute ?? activeRoute;
 
   const [theme, setTheme] = useState<Theme | null>(null);
   const [copied, setCopied] = useState(false);
@@ -100,8 +146,7 @@ export default function Navbar() {
 
   const linkClass = "w-fit transition-opacity duration-300 hover:opacity-50";
 
-  const navLinkClass =
-    "w-fit transition-opacity duration-300 hover:opacity-100";
+  const navLinkClass = "relative w-fit whitespace-nowrap";
 
   return (
     <header
@@ -277,6 +322,7 @@ export default function Navbar() {
         {/* NAVIGATION */}
 
         <div
+          onMouseLeave={() => setHoveredRoute(null)}
           className="
             col-start-6
             row-start-1
@@ -294,23 +340,26 @@ export default function Navbar() {
           <Link
             href="/"
             aria-current={isHome ? "page" : undefined}
-            className={`
-              ${navLinkClass}
-              hidden md:block
-              ${isHome ? "opacity-100" : "opacity-40"}
-            `}
+            onMouseEnter={() => setHoveredRoute("/")}
+            onFocus={() => setFocusedRoute("/")}
+            onBlur={() => setFocusedRoute(null)}
+            className={`${navLinkClass} hidden md:block`}
           >
+            {indicatorRoute === "/" && <NavigationDot />}
+
             <IntroText>Home</IntroText>
           </Link>
 
           <Link
             href="/services"
             aria-current={isServices ? "page" : undefined}
-            className={`
-              ${navLinkClass}
-              ${isServices ? "opacity-100" : "opacity-40"}
-            `}
+            onMouseEnter={() => setHoveredRoute("/services")}
+            onFocus={() => setFocusedRoute("/services")}
+            onBlur={() => setFocusedRoute(null)}
+            className={navLinkClass}
           >
+            {indicatorRoute === "/services" && <NavigationDot />}
+
             <IntroText>Services</IntroText>
           </Link>
         </div>
