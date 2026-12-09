@@ -29,7 +29,7 @@ export default function HeroIntro() {
         <span
           className="
             hidden whitespace-nowrap md:col-start-10 md:col-span-3 md:block
-            font-medium text-[min(4.2vw,6.7svh)] leading-[0.85]
+            font-medium text-[min(3vw,6.7svh)] leading-[0.85]
           "
         >
           Oslo, Norway
