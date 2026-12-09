@@ -33,10 +33,7 @@ export default function HeroIntro() {
           tracking-[-0.035em]
         "
       >
-        <span
-          aria-hidden="true"
-          className="block overflow-hidden -my-[0.08em] py-[0.08em]"
-        >
+        <span aria-hidden="true" className="block  -my-[0.08em] py-[0.08em]">
           {"NEWFARM".split("").map((letter, index) => (
             <span key={index} data-intro-letter className="inline-block">
               {letter}
@@ -47,9 +44,8 @@ export default function HeroIntro() {
         <span
           aria-hidden="true"
           className="
-            ml-[0.12em]
+            ml-[0.01em]
             mt-[0.05em]
-            overflow-hidden
             text-[0.42em]
             leading-none
             tracking-normal

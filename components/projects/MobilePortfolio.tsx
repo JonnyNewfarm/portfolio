@@ -48,25 +48,7 @@ function RevealWords({ text, delay = 0 }: { text: string; delay?: number }) {
 
 function MobilePortrait() {
   return (
-    <figure className="w-full">
-      <figcaption
-        className="
-          mb-1.5
-          grid
-          grid-cols-6
-          gap-x-3
-          font-sans
-          text-[clamp(13px,4.2vw,18px)]
-          font-semibold
-          leading-none
-          tracking-[-0.025em]
-        "
-      >
-        <span className="col-span-3">Portfolio</span>
-
-        <span className="col-start-4 col-span-3">2026</span>
-      </figcaption>
-
+    <figure className="mx-auto w-[56%] sm:w-[50%]">
       <img
         src="/portrait.jpg"
         alt="Portrait of Jonas Nygaard"
@@ -74,7 +56,12 @@ function MobilePortrait() {
         height={1000}
         decoding="async"
         draggable={false}
-        className="block aspect-[24/25] w-full object-cover"
+        className="
+          block
+          aspect-[3/4]
+          w-full
+          object-cover
+        "
       />
     </figure>
   );
@@ -83,6 +70,7 @@ function MobileHome({ projects }: { projects: Project[] }) {
   return (
     <main className="min-h-svh overflow-x-hidden">
       {/* HERO */}
+
       <section
         data-mobile-hero
         aria-label="Introduction"
@@ -91,35 +79,52 @@ function MobileHome({ projects }: { projects: Project[] }) {
     grid
     min-h-svh
     w-full
-    place-items-center
+    grid-rows-[1fr_auto_1fr]
     px-3
+    pb-3
+
+    sm:min-h-0
+    sm:grid-rows-[auto_auto]
+    sm:gap-y-[16vw]
+    sm:pt-[20vw]
+    sm:pb-4
   "
       >
-        <MobilePortrait />
+        <div
+          className="
+      row-start-2
+      w-full
+      self-center
+      sm:row-start-1
+    "
+        >
+          <MobilePortrait />
+        </div>
 
         <h1
           className="
-            absolute
-            inset-x-3
-            bottom-3
-            flex
-            items-start
-            whitespace-nowrap
-            font-black
-            text-[16.5vw]
-            leading-[0.85]
-            tracking-[-0.035em]
-          "
+      row-start-3
+      flex
+      w-full
+      items-start
+      self-end
+      whitespace-nowrap
+      font-black
+      text-[16.5vw]
+      leading-[0.85]
+      tracking-[-0.035em]
+      sm:row-start-2
+    "
         >
           NEWFARM
           <span
             className="
-              ml-[0.12em]
-              mt-[0.05em]
-              text-[0.42em]
-              leading-none
-              tracking-normal
-            "
+        ml-[0.12em]
+        mt-[0.05em]
+        text-[0.42em]
+        leading-none
+        tracking-normal
+      "
           >
             ™
           </span>
@@ -127,6 +132,7 @@ function MobileHome({ projects }: { projects: Project[] }) {
       </section>
 
       {/* PROJECTS */}
+
       <section
         id="selected-work"
         aria-label="Selected work"
@@ -179,7 +185,6 @@ function MobileHome({ projects }: { projects: Project[] }) {
     </main>
   );
 }
-
 function MobileProjectDetail({ project }: { project: Project }) {
   const credits = [
     { label: "Year", value: project.year },

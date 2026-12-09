@@ -56,7 +56,7 @@ export default function BottomMeta() {
           grid-cols-12
           gap-x-[20px]
           px-[20px]
-          lg:grid
+          md:grid
         "
       >
         <div
@@ -101,7 +101,7 @@ export default function BottomMeta() {
           uppercase
           leading-none
           tracking-[-0.015em]
-          lg:hidden
+          md:hidden
         "
       >
         <IntroText>
