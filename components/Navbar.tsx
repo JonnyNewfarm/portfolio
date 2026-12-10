@@ -324,18 +324,17 @@ export default function Navbar() {
         <div
           onMouseLeave={() => setHoveredRoute(null)}
           className="
-            col-start-6
-            row-start-1
-            flex
-            items-start
-            justify-self-end
-            gap-x-3
-            lg:col-start-12
-            lg:row-start-1
-            lg:flex-col
-            lg:justify-self-end
-            lg:gap-0
-          "
+    col-start-6
+    row-start-1
+    flex
+    flex-col
+    items-start
+    justify-self-end
+    gap-0
+
+    lg:col-start-12
+    lg:row-start-1
+  "
         >
           <Link
             href="/"

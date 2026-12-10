@@ -83,7 +83,7 @@ function MobileHome({ projects }: { projects: Project[] }) {
     px-3
     pb-3
 
-    sm:min-h-0
+    sm:min-h-svh
     sm:grid-rows-[auto_auto]
     sm:gap-y-[16vw]
     sm:pt-[20vw]

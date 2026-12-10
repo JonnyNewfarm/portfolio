@@ -97,8 +97,8 @@ export default function ServicesTitleHero() {
             text-left
             font-black
             uppercase
-            text-[22cqw]
-            leading-[0.73]
+            text-[17cqw]
+            leading-[0.76]
             tracking-[-0.035em]
 
             md:text-[14.5cqw]
