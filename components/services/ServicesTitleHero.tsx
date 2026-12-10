@@ -55,35 +55,20 @@ function RevealWord({
 export default function ServicesTitleHero() {
   const reducedMotion = useReducedMotion() ?? false;
 
-  const [theme, setTheme] = useState<"light" | "dark">("light");
   const [isDesktop, setIsDesktop] = useState(false);
 
   useLayoutEffect(() => {
-    const html = document.documentElement;
     const media = window.matchMedia("(min-width: 768px)");
-
-    const updateTheme = () => {
-      setTheme(html.dataset.theme === "dark" ? "dark" : "light");
-    };
 
     const updateViewport = () => {
       setIsDesktop(media.matches);
     };
 
-    updateTheme();
     updateViewport();
-
-    const observer = new MutationObserver(updateTheme);
-
-    observer.observe(html, {
-      attributes: true,
-      attributeFilter: ["data-theme"],
-    });
 
     media.addEventListener("change", updateViewport);
 
     return () => {
-      observer.disconnect();
       media.removeEventListener("change", updateViewport);
     };
   }, []);
@@ -183,49 +168,23 @@ export default function ServicesTitleHero() {
                 className="relative block h-full w-full"
               >
                 {isDesktop && (
-                  <>
-                    <video
-                      src="/anim-cars.mp4"
-                      autoPlay={!reducedMotion}
-                      muted
-                      loop
-                      playsInline
-                      preload="auto"
-                      disablePictureInPicture
-                      className="
-                        pointer-events-none
-                        absolute
-                        inset-0
-                        h-full
-                        w-full
-                        object-cover
-                      "
-                    />
-
-                    <video
-                      src="/anim-cars.mp4"
-                      autoPlay={!reducedMotion}
-                      muted
-                      loop
-                      playsInline
-                      preload="auto"
-                      disablePictureInPicture
-                      className={`
-                        pointer-events-none
-                        absolute
-                        inset-0
-                        h-full
-                        w-full
-                        object-cover
-                        transition-opacity
-                        duration-[450ms]
-                        ease-in-out
-                        motion-reduce:transition-none
-
-                        ${theme === "dark" ? "opacity-100" : "opacity-0"}
-                      `}
-                    />
-                  </>
+                  <video
+                    src="/city.mp4"
+                    autoPlay={!reducedMotion}
+                    muted
+                    loop
+                    playsInline
+                    preload="auto"
+                    disablePictureInPicture
+                    className="
+                      pointer-events-none
+                      absolute
+                      inset-0
+                      h-full
+                      w-full
+                      object-cover
+                    "
+                  />
                 )}
               </motion.span>
             </span>
@@ -240,6 +199,7 @@ export default function ServicesTitleHero() {
               />
             </span>
           </span>
+
           {/* MOTION — MOBILE ONLY */}
 
           <span
@@ -284,11 +244,11 @@ export default function ServicesTitleHero() {
       <div
         className="
           mt-auto
-flex
-w-full
-items-center
-gap-x-3
-md:grid
+          flex
+          w-full
+          items-center
+          gap-x-3
+          md:grid
           pt-16
           text-[clamp(20px,2.4vw,40px)]
           font-medium
