@@ -42,15 +42,15 @@ export default function ServicesContact() {
             ease,
           }}
           className="
-            col-start-2
+            col-start-1
             col-span-5
 
+            text-left
             text-[clamp(22px,5vw,32px)]
             font-bold
             leading-[0.9]
             tracking-[-0.04em]
 
-            md:col-start-5
             md:col-span-7
             md:text-[2.9vw]
           "

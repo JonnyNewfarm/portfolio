@@ -33,11 +33,15 @@ export default function ServicesShowcase() {
   return (
     <section
       id="services"
+      aria-label="Services"
       className="
         w-full
         scroll-mt-28
         px-3
+        pt-10
+
         md:px-5
+        md:pt-[5vw]
       "
     >
       <div
@@ -46,7 +50,6 @@ export default function ServicesShowcase() {
           grid-cols-6
           items-start
           gap-x-3
-          gap-y-8
 
           text-[clamp(17px,4.5vw,26px)]
           font-medium
@@ -55,42 +58,18 @@ export default function ServicesShowcase() {
 
           md:grid-cols-12
           md:gap-x-[20px]
-          md:gap-y-0
           md:text-[2.4vw]
         "
       >
-        {/* SERVICES LABEL */}
-
-        <motion.h2
-          initial={reducedMotion ? false : { opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{
-            duration: reducedMotion ? 0 : 0.8,
-            ease,
-          }}
-          className="
-            col-start-1
-            col-span-6
-            md:col-start-1
-            md:col-span-3
-            md:row-start-1
-          "
-        >
-          Services
-        </motion.h2>
-
-        {/* SERVICE GROUPS */}
-
         <div
           className="
             col-span-6
             flex
             flex-col
             gap-6
+
             md:col-start-7
             md:col-span-6
-            md:row-start-1
             md:gap-[1em]
           "
         >
@@ -116,13 +95,7 @@ export default function ServicesShowcase() {
             >
               {/* NUMBER */}
 
-              <span
-                className="
-                  col-start-1
-                  row-start-1
-                  tabular-nums
-                "
-              >
+              <span className="col-start-1 row-start-1 tabular-nums">
                 ({index + 1})
               </span>
 
@@ -133,6 +106,7 @@ export default function ServicesShowcase() {
                   col-start-2
                   col-span-5
                   row-start-1
+
                   md:col-start-3
                   md:col-span-4
                 "
