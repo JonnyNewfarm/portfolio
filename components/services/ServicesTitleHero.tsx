@@ -185,7 +185,7 @@ export default function ServicesTitleHero() {
                 {isDesktop && (
                   <>
                     <video
-                      src="/anim-light.mp4"
+                      src="/anim-cars.mp4"
                       autoPlay={!reducedMotion}
                       muted
                       loop
@@ -203,7 +203,7 @@ export default function ServicesTitleHero() {
                     />
 
                     <video
-                      src="/anim-dark.mp4"
+                      src="/anim-cars.mp4"
                       autoPlay={!reducedMotion}
                       muted
                       loop
