@@ -3,6 +3,7 @@
 import { Canvas } from "@react-three/fiber";
 import { useRouter } from "next/navigation";
 import gsap from "gsap";
+import { CustomEase } from "gsap/CustomEase";
 import {
   useCallback,
   useEffect,
@@ -16,19 +17,23 @@ import type { Hit } from "./projectShared";
 import { useHomeAnchor } from "./useHomeAnchor";
 import { useInitialProjectSlug } from "./ProjectRouteContext";
 import HomePointerEvents from "./HomePointerEvents";
+import { SplitText } from "gsap/SplitText";
 import ProjectScene from "./ProjectScene";
 import ProjectSplitCover from "./ProjectSplitCover";
 import ProjectSidePanel from "./ProjectSidePanel";
 import SplitProjectCursor from "./SplitProjectCursor";
 
 const HISTORY_KEY = "__portfolioProjectOpened";
-const OPEN_DURATION = 0.68;
-const CLOSE_DURATION = 0.62;
 const PANEL_DURATION = 0.32;
-const PANEL_CLOSE_DURATION = 0.35;
 const PANEL_DELAY = 0.12;
-const HANDOFF_DURATION = 0.12;
 const PANEL_EASE = "power2.inOut";
+
+gsap.registerPlugin(CustomEase, SplitText);
+const TITLE_EASE = CustomEase.create(
+  "split-project-title-reveal",
+  "0.22,1,0.36,1",
+);
+const TITLE_DELAYS = [100, 210, 35, 0, 155, 65, 115, 240];
 
 // Same reveal timing and curves as the previous WebGL gallery.
 const GALLERY_START = 0.24;
@@ -62,16 +67,15 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
   const [selected, setSelected] = useState<number | null>(initialSelected);
   const [phase, setPhase] = useState<Phase>(directProject ? "open" : "home");
   const [hovered, setHovered] = useState<string | null>(null);
-  const [coverReady, setCoverReady] = useState(false);
   const phaseRef = useRef<Phase>(directProject ? "open" : "home");
   const selectedRef = useRef<number | null>(initialSelected);
   const hoveredRef = useRef<string | null>(null);
   const pendingIndex = useRef<number | null>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
 
-  // The existing ImageCard still owns the movement out of the hero.
-  const progress = useRef({ value: directProject ? 1 : 0 });
-  const handoff = useRef({ value: directProject ? 1 : 0 });
+  // Keep the existing ProjectScene API, but never move its home cards into the dialog.
+  const progress = useRef({ value: 0 });
+  const handoff = useRef({ value: 0 });
   const closing = useRef(false);
   const hits = useRef(new Map<string, Hit>());
   const cameras = useRef(new Map<number, THREE.Camera>());
@@ -85,13 +89,6 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
   const dialogRef = useRef<HTMLDivElement>(null);
 
   const { ref: homeAnchor, rect: homeRect } = useHomeAnchor();
-
-  // Sync the DOM cover to the same progress the existing hero plane uses.
-  const syncCoverOpacity = useCallback(() => {
-    if (firstTarget.current) {
-      firstTarget.current.style.opacity = String(handoff.current.value);
-    }
-  }, []);
 
   // Warm only the first two gallery images per visible project in the
   // browser cache, without creating any Three.js textures for the gallery.
@@ -146,17 +143,13 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
   const openImage = useCallback(
     (index: number, fromHistory = false) => {
       if (selectedRef.current !== null || !projects[index]) return;
-      console.time("Opening delay");
       timelineRef.current?.kill();
       previousFocus.current =
         document.activeElement instanceof HTMLElement
           ? document.activeElement
           : null;
       closing.current = false;
-      progress.current.value = 0;
-      handoff.current.value = 0;
       pendingIndex.current = null;
-      setCoverReady(false);
       onHover(null);
       selectedRef.current = index;
       updatePhase("opening");
@@ -195,18 +188,11 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
 
       const instant = reducedMotion();
       const t = (value: number) => (instant ? 0 : value);
-      const swap = handoff.current.value > 0.001 ? t(HANDOFF_DURATION) : 0;
       const panel = panelRef.current;
       const backdrop = backdropRef.current;
       const dialog = dialogRef.current;
-      const meta = dialog?.querySelector<HTMLElement>(
-        "[data-split-cover-meta]",
-      );
-      const hadOpened =
-        progress.current.value > 0.001 || handoff.current.value > 0.001;
-      // Keep the original progress interpolation: ImageCard owns its shader bend.
-      const moveDuration = t(
-        hadOpened ? CLOSE_DURATION * Math.max(0.35, progress.current.value) : 0,
+      const titleLetters = dialog?.querySelectorAll<HTMLElement>(
+        "[data-split-title-letter]",
       );
       const tl = gsap.timeline({
         paused: true,
@@ -215,10 +201,7 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
           pendingIndex.current = null;
           selectedRef.current = null;
           closing.current = false;
-          progress.current.value = 0;
-          handoff.current.value = 0;
           setSelected(null);
-          setCoverReady(false);
           updatePhase("home");
           if (
             next !== null &&
@@ -237,85 +220,79 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
       });
       timelineRef.current = tl;
 
+      // TITLE
+
+      if (titleLetters?.length)
+        tl.to(
+          titleLetters,
+          {
+            yPercent: 115,
+            duration: t(0.32),
+            stagger: t(0.012),
+            ease: "power2.in",
+          },
+          0,
+        );
+
+      // GALLERY — DARKEN WITHOUT OPACITY
+
       if (panel)
         tl.to(
           panel,
           {
             autoAlpha: 0,
-            duration: t(PANEL_CLOSE_DURATION),
-            ease: PANEL_EASE,
+            duration: t(0.3),
+            ease: "sine.inOut",
           },
-          0,
+          t(0.08),
         );
+      // TOP CONTROLS
+
       if (controlsRef.current)
         tl.to(
           controlsRef.current,
           {
             autoAlpha: 0,
-            y: -8,
-            duration: t(0.22),
+            duration: t(0.35),
             ease: "power2.inOut",
           },
-          0,
+          t(0.08),
         );
-      if (meta)
-        tl.to(
-          meta.children,
-          {
-            yPercent: 105,
-            autoAlpha: 0,
-            duration: t(0.24),
-            stagger: t(0.025),
-            ease: "power2.in",
-          },
-          0,
-        );
-      tl.to(
-        handoff.current,
-        {
-          value: 0,
-          duration: swap,
-          ease: "power1.inOut",
-          onUpdate: syncCoverOpacity,
-        },
-        0,
-      );
-      tl.to(
-        progress.current,
-        { value: 0, duration: moveDuration, ease: "none" },
-        swap,
-      );
+
+      const closeStart = tl.duration();
+
+      if (panel) tl.set(panel, { visibility: "hidden" }, closeStart);
+
+      // BACKDROP
+
       if (backdrop)
         tl.to(
           backdrop,
           {
             autoAlpha: 0,
-            duration: t(0.42),
-            ease: "power2.inOut",
+            duration: t(0.45),
+            ease: "sine.inOut",
           },
-          t(hadOpened ? 0.13 : 0),
+          closeStart,
         );
 
       tl.play();
     },
-    [onHover, openImage, projects, router, updatePhase, syncCoverOpacity],
+    [onHover, openImage, projects, router, updatePhase],
   );
 
-  const onCoverReady = useCallback(() => {
-    if (phaseRef.current === "opening") {
-      console.timeEnd("Opening delay");
-    }
-
-    setCoverReady(true);
-  }, []);
-
-  // Set up the reveal before paint; the DOM cover supplies its intrinsic aspect ratio.
+  // Prepare the title and existing panel before paint.
   useLayoutEffect(() => {
     if (selected === null) return;
     const alreadyOpen = phaseRef.current === "open";
     const panel = panelRef.current;
     const dialog = dialogRef.current;
-    const meta = dialog?.querySelector<HTMLElement>("[data-split-cover-meta]");
+    const titleLetters = dialog?.querySelectorAll<HTMLElement>(
+      "[data-split-title-letter]",
+    );
+    if (titleLetters?.length) {
+      gsap.set(titleLetters, { yPercent: alreadyOpen ? 0 : 115 });
+    }
     if (panel) {
       gsap.set(panel, {
         autoAlpha: alreadyOpen ? 1 : 0,
@@ -330,28 +307,21 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
     }
     if (backdropRef.current)
       gsap.set(backdropRef.current, { autoAlpha: alreadyOpen ? 1 : 0 });
-    if (controlsRef.current)
+    if (controlsRef.current) {
       gsap.set(controlsRef.current, {
         autoAlpha: alreadyOpen ? 1 : 0,
-        y: alreadyOpen ? 0 : 10,
+        y: 0,
       });
-    if (meta)
-      gsap.set(meta.children, {
-        yPercent: alreadyOpen ? 0 : 105,
-        autoAlpha: alreadyOpen ? 1 : 0,
-      });
+    }
   }, [selected]);
 
   useLayoutEffect(() => {
-    if (selected === null || !coverReady || phaseRef.current !== "opening")
-      return;
+    if (selected === null || phaseRef.current !== "opening") return;
     const instant = reducedMotion();
     const t = (value: number) => (instant ? 0 : value);
-    const hasHomeCover = selected < 2 && Boolean(homeRect);
-    const duration = hasHomeCover ? t(OPEN_DURATION) : 0;
     const panel = panelRef.current;
-    const meta = dialogRef.current?.querySelector<HTMLElement>(
-      "[data-split-cover-meta]",
+    const titleLetters = dialogRef.current?.querySelectorAll<HTMLElement>(
+      "[data-split-title-letter]",
     );
     const tl = gsap.timeline({
       paused: true,
@@ -362,7 +332,8 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
       },
     });
     timelineRef.current = tl;
-    // All movement starts together, with the existing linear shader progress.
+
+    // The home cards stay behind the backdrop; only the DOM title moves.
     if (backdropRef.current)
       tl.to(
         backdropRef.current,
@@ -376,7 +347,18 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
         },
         0,
       );
-    tl.to(progress.current, { value: 1, duration, ease: "none" }, 0);
+    if (titleLetters?.length)
+      tl.to(
+        titleLetters,
+        {
+          yPercent: 0,
+          duration: t(1.1),
+          ease: TITLE_EASE,
+          stagger: (index: number) =>
+            t(TITLE_DELAYS[index % TITLE_DELAYS.length] / 1000),
+        },
+        t(0.14),
+      );
     if (panel)
       tl.to(
         panel,
@@ -419,45 +401,73 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
           start,
         );
       });
-    if (controlsRef.current)
+    const controls = controlsRef.current;
+    const textSplits: SplitText[] = [];
+
+    if (controls) {
+      const meta = Array.from(
+        controls.querySelectorAll<HTMLElement>("[data-split-meta]"),
+      );
+
+      const description = controls.querySelector<HTMLElement>(
+        "[data-split-description]",
+      );
+
+      tl.set(controls, { autoAlpha: 1 }, t(0.19));
+
+      // METADATA — MASKED TEXT REVEAL
+
+      gsap.set(meta, {
+        yPercent: 110,
+      });
+
       tl.to(
-        controlsRef.current,
+        meta,
         {
-          autoAlpha: 1,
-          y: 0,
-          duration: t(0.4),
+          yPercent: 0,
+          duration: t(0.85),
           ease: "power3.out",
+          stagger: (index: number) => t(Math.floor(index / 3) * 0.075),
         },
         t(0.19),
       );
-    if (meta)
-      tl.to(
-        meta.children,
-        {
-          yPercent: 0,
-          autoAlpha: 1,
-          duration: t(0.48),
-          stagger: t(0.04),
-          ease: "power3.out",
-        },
-        t(0.31),
-      );
-    // Handoff only after the original cover arrives at its destination.
-    tl.to(
-      handoff.current,
-      {
-        value: 1,
-        duration: t(HANDOFF_DURATION),
-        ease: "power1.inOut",
-        onUpdate: syncCoverOpacity,
-      },
-      duration,
-    );
+
+      // DESCRIPTION — LINE BY LINE
+
+      if (description) {
+        const split = SplitText.create(description, {
+          type: "lines",
+          mask: "lines",
+        });
+
+        textSplits.push(split);
+
+        gsap.set(split.lines, {
+          yPercent: 110,
+        });
+
+        tl.to(
+          split.lines,
+          {
+            yPercent: 0,
+            duration: t(0.9),
+            stagger: t(0.075),
+            ease: "power3.out",
+          },
+          t(0.32),
+        );
+
+        tl.call(() => split.revert());
+      }
+    }
     tl.play();
+
     return () => {
       if (timelineRef.current === tl) tl.kill();
+
+      textSplits.forEach((split) => split.revert());
     };
-  }, [selected, coverReady, updatePhase, syncCoverOpacity]);
+  }, [selected, updatePhase]);
 
   useLayoutEffect(() => {
     return () => {
@@ -602,12 +612,7 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
               aria-hidden="true"
               className="pointer-events-none fixed inset-0"
               style={{
-                zIndex:
-                  selected === index
-                    ? 10002
-                    : hovered === `cover-${index}`
-                      ? 40
-                      : 30 + index,
+                zIndex: hovered === `cover-${index}` ? 40 : 30 + index,
               }}
             >
               {/* Inner wrapper: HomeReveal can still animate the outer Canvas container. */}
@@ -640,8 +645,8 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
                     anchor={homeRect}
                     index={index}
                     cameras={cameras}
-                    selected={selected}
-                    hovered={hovered}
+                    selected={null}
+                    hovered={selected === null ? hovered : null}
                     progress={progress}
                     target={firstTarget}
                     handoff={handoff}
@@ -663,7 +668,7 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
         className={`fixed inset-0 invisible opacity-0 ${selected === null ? "pointer-events-none" : "pointer-events-auto"}`}
         style={{
           zIndex: 10000,
-          backgroundColor: "rgba(0, 0, 0, 0.95)",
+          backgroundColor: "rgba(0, 0, 0, 0.96)",
           backdropFilter: "blur(12px)",
           WebkitBackdropFilter: "blur(12px)",
         }}
@@ -710,24 +715,99 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
           <div
             ref={controlsRef}
             data-lenis-prevent
-            className="fixed left-0 top-0 z-[10005] flex w-[41%] items-center justify-between pl-5 pr-0 py-5 text-[clamp(16px,1.35vw,23px)] font-semibold leading-none tracking-[-0.015em]"
+            className="
+    fixed left-0 top-0 z-[10005]
+    w-[41%] pl-5 pr-0 py-5
+  "
             style={{
               color: "var(--foreground)",
               opacity: 0,
               visibility: "hidden",
             }}
           >
-            <span className="shrink-0">
-              {String((selected ?? 0) + 1).padStart(2, "0")}
-            </span>
-            <span className="shrink-0">{activeProject.year}</span>
+            {/* PROJECT INFO */}
+            <div
+              className="
+      grid grid-cols-3 items-center gap-y-3
+      text-[clamp(16px,1.35vw,23px)]
+      font-semibold leading-none tracking-[-0.015em]
+    "
+            >
+              <span className="overflow-hidden">
+                <span data-split-meta className="block">
+                  1
+                </span>
+              </span>
+
+              <span className="overflow-hidden">
+                <span data-split-meta className="block">
+                  Year
+                </span>
+              </span>
+
+              <span className="justify-self-end overflow-hidden">
+                <span data-split-meta className="block">
+                  {activeProject.year}
+                </span>
+              </span>
+
+              <span className="overflow-hidden">
+                <span data-split-meta className="block">
+                  2
+                </span>
+              </span>
+
+              <span className="overflow-hidden">
+                <span data-split-meta className="block">
+                  Designer
+                </span>
+              </span>
+
+              <span className="justify-self-end overflow-hidden whitespace-nowrap">
+                <span data-split-meta className="block">
+                  Jonas Nygaard
+                </span>
+              </span>
+
+              <span className="overflow-hidden">
+                <span data-split-meta className="block">
+                  3
+                </span>
+              </span>
+
+              <span className="overflow-hidden">
+                <span data-split-meta className="block">
+                  Developer
+                </span>
+              </span>
+
+              <span className="justify-self-end overflow-hidden whitespace-nowrap">
+                <span data-split-meta className="block">
+                  Jonas Nygaard
+                </span>
+              </span>
+            </div>
+
+            {/* PROJECT DESCRIPTION */}
+            {activeProject.description && (
+              <div className="mt-14 w-[85%]">
+                <p
+                  data-split-description
+                  className="
+        text-[clamp(14px,1.1vw,18px)]
+        font-normal leading-[1.4]
+        tracking-[-0.015em]
+      "
+                >
+                  {activeProject.description}
+                </p>
+              </div>
+            )}
           </div>
           <ProjectSplitCover
             key={`cover-${activeProject.slug}`}
             project={activeProject}
             target={firstTarget}
-            handoff={handoff}
-            onReady={onCoverReady}
           />
           <ProjectSidePanel
             key={`panel-${activeProject.slug}`}
