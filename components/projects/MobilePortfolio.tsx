@@ -58,7 +58,7 @@ function MobilePortrait() {
         draggable={false}
         className="
           block
-          aspect-[3/4]
+          aspect-[3.6/4]
           w-full
           object-cover
         "
@@ -221,19 +221,15 @@ function MobileProjectDetail({ project }: { project: Project }) {
         aria-label={`${project.title} gallery`}
         className="flex flex-col gap-[3.5vw] px-[4vw]"
       >
-        {project.images.map((src, imageIndex) => (
+        {project.images.slice(1).map((src, imageIndex) => (
           <figure key={`${src}-${imageIndex}`} className="w-full">
             <img
               src={src}
-              alt={`${project.title}, image ${imageIndex + 1}`}
+              alt={`${project.title}, image ${imageIndex + 2}`}
               loading={imageIndex === 0 ? "eager" : "lazy"}
               decoding="async"
               draggable={false}
-              className={
-                imageIndex === 0
-                  ? "block aspect-[4/5] w-full object-cover"
-                  : "block h-auto w-full"
-              }
+              className="block h-auto w-full"
             />
           </figure>
         ))}
