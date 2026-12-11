@@ -8,7 +8,6 @@ import { motion, useReducedMotion } from "framer-motion";
 import type { Project } from "@/sanity/getProjects";
 import SmoothScroll from "../services/ServicesSmoothScroll";
 import ServicesFooter from "../services/ServicesFooter";
-import { div } from "three/src/nodes/math/OperatorNode.js";
 
 const ease = [0.16, 1, 0.3, 1] as const;
 

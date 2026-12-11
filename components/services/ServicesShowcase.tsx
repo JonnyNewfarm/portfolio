@@ -74,17 +74,9 @@ export default function ServicesShowcase() {
           "
         >
           {services.map((service, index) => (
-            <motion.article
+            <article
               key={service.id}
               id={service.id}
-              initial={reducedMotion ? false : { opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{
-                duration: reducedMotion ? 0 : 0.8,
-                delay: reducedMotion ? 0 : index * 0.04,
-                ease,
-              }}
               className="
                 grid
                 grid-cols-6
@@ -93,7 +85,7 @@ export default function ServicesShowcase() {
                 md:gap-x-[20px]
               "
             >
-              {/* NUMBER */}
+              {/* STATIC NUMBER */}
 
               <span className="col-start-1 row-start-1 tabular-nums">
                 ({index + 1})
@@ -101,7 +93,10 @@ export default function ServicesShowcase() {
 
               {/* SERVICE */}
 
-              <div
+              <motion.div
+                initial={reducedMotion ? false : "hidden"}
+                whileInView="visible"
+                viewport={{ once: true, amount: 0.2 }}
                 className="
                   col-start-2
                   col-span-5
@@ -111,15 +106,73 @@ export default function ServicesShowcase() {
                   md:col-span-4
                 "
               >
-                <h3 className="font-semibold">{service.title}</h3>
+                {/* TITLE */}
 
-                <ul>
+                <motion.h3
+                  className="font-semibold"
+                  variants={{
+                    hidden: {
+                      opacity: 0,
+                      y: 20,
+                    },
+                    visible: {
+                      opacity: 1,
+                      y: 0,
+                      transition: {
+                        duration: reducedMotion ? 0 : 0.8,
+                        delay: reducedMotion ? 0 : index * 0.04,
+                        ease,
+                      },
+                    },
+                  }}
+                >
+                  {service.title}
+                </motion.h3>
+
+                {/* DESCRIPTION REVEAL */}
+
+                <motion.ul
+                  variants={{
+                    hidden: {},
+                    visible: {
+                      transition: {
+                        delayChildren: reducedMotion ? 0 : 0.08,
+                        staggerChildren: reducedMotion ? 0 : 0.06,
+                      },
+                    },
+                  }}
+                >
                   {service.items.map((item) => (
-                    <li key={item}>{item}</li>
+                    <li
+                      key={item}
+                      className="
+                        overflow-hidden
+                        pb-[0.15em]
+                        -mb-[0.15em]
+                      "
+                    >
+                      <motion.span
+                        className="block"
+                        variants={{
+                          hidden: {
+                            y: "110%",
+                          },
+                          visible: {
+                            y: "0%",
+                            transition: {
+                              duration: reducedMotion ? 0 : 0.85,
+                              ease,
+                            },
+                          },
+                        }}
+                      >
+                        {item}
+                      </motion.span>
+                    </li>
                   ))}
-                </ul>
-              </div>
-            </motion.article>
+                </motion.ul>
+              </motion.div>
+            </article>
           ))}
         </div>
       </div>

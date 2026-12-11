@@ -79,11 +79,11 @@ export default function ServicesHero() {
           grid
           grid-cols-12
           gap-x-3
-          gap-y-[0.4em]
+          gap-y-[0.7em]
 
-          text-[clamp(26px,5vw,44px)]
-          font-[650]
-          leading-[0.9]
+          text-[clamp(10px,6vw,44px)]
+          font-medium
+          leading-[0.88]
           tracking-[-0.03em]
 
           md:gap-x-5
@@ -93,7 +93,7 @@ export default function ServicesHero() {
         <h1
           className="
             col-span-12
-            indent-[16.6667%]
+            indent-[10.6667%]
             md:indent-[calc((100%+20px)/4)]
           "
         >

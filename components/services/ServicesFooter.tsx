@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 export default function ServicesFooter() {
   const [localTime, setLocalTime] = useState("--:--");
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     const formatter = new Intl.DateTimeFormat("en-GB", {
@@ -23,6 +24,26 @@ export default function ServicesFooter() {
 
     return () => window.clearInterval(interval);
   }, []);
+
+  useEffect(() => {
+    if (!copied) return;
+
+    const timeout = window.setTimeout(() => {
+      setCopied(false);
+    }, 2000);
+
+    return () => window.clearTimeout(timeout);
+  }, [copied]);
+
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText("jonasnygaard96@gmail.com");
+
+      setCopied(true);
+    } catch (error) {
+      console.error("Could not copy email:", error);
+    }
+  };
 
   const scrollToTop = () => {
     const reducedMotion = window.matchMedia(
@@ -93,6 +114,22 @@ export default function ServicesFooter() {
       {/* MOBILE */}
       <div className="grid grid-cols-6 items-end gap-x-3 md:hidden">
         <div className="col-span-4 flex flex-col items-start gap-3">
+          <button
+            type="button"
+            onClick={copyEmail}
+            aria-label="Copy email address"
+            aria-live="polite"
+            className="
+              w-fit
+              cursor-pointer
+              transition-opacity
+              duration-300
+              hover:opacity-50
+            "
+          >
+            {copied ? "Copied!" : "Email"}
+          </button>
+
           <span className="tabular-nums">Local time {localTime}</span>
 
           <span>Oslo, Norway</span>

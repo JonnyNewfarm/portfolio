@@ -47,7 +47,7 @@ export default function ServicesContact() {
 
             text-left
             text-[clamp(22px,5vw,32px)]
-            font-bold
+            font-medium
             leading-[0.9]
             tracking-[-0.04em]
 

@@ -725,17 +725,32 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
               visibility: "hidden",
             }}
           >
+            {/* PROJECT DESCRIPTION */}
+            {activeProject.description && (
+              <div className=" w-[90%]">
+                <p
+                  data-split-description
+                  className="
+        text-[clamp(14px,1.1vw,18px)]
+        font-normal leading-[1.4]
+        tracking-[-0.015em]
+      "
+                >
+                  {activeProject.description}
+                </p>
+              </div>
+            )}
             {/* PROJECT INFO */}
             <div
               className="
       grid grid-cols-3 items-center gap-y-3
-      text-[clamp(16px,1.35vw,23px)]
-      font-semibold leading-none tracking-[-0.015em]
+      text-[clamp(16px,1vw,23px)]
+      font-semibold mt-10 leading-none tracking-[-0.015em]
     "
             >
               <span className="overflow-hidden">
                 <span data-split-meta className="block">
-                  1
+                  (A)
                 </span>
               </span>
 
@@ -753,7 +768,7 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
 
               <span className="overflow-hidden">
                 <span data-split-meta className="block">
-                  2
+                  (B)
                 </span>
               </span>
 
@@ -771,7 +786,7 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
 
               <span className="overflow-hidden">
                 <span data-split-meta className="block">
-                  3
+                  (C)
                 </span>
               </span>
 
@@ -787,22 +802,6 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
                 </span>
               </span>
             </div>
-
-            {/* PROJECT DESCRIPTION */}
-            {activeProject.description && (
-              <div className="mt-14 w-[85%]">
-                <p
-                  data-split-description
-                  className="
-        text-[clamp(14px,1.1vw,18px)]
-        font-normal leading-[1.4]
-        tracking-[-0.015em]
-      "
-                >
-                  {activeProject.description}
-                </p>
-              </div>
-            )}
           </div>
           <ProjectSplitCover
             key={`cover-${activeProject.slug}`}

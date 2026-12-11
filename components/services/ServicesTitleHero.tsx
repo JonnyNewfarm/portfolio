@@ -84,7 +84,7 @@ export default function ServicesTitleHero() {
         pt-[120px]
         pb-5
 
-        md:min-h-svh
+        min-h-svh
         md:px-[20px]
         md:pt-[clamp(160px,24svh,250px)]
         md:pb-[20px]
@@ -97,9 +97,10 @@ export default function ServicesTitleHero() {
             text-left
             font-black
             uppercase
-            text-[17cqw]
-            leading-[0.76]
-            tracking-[-0.035em]
+            text-[14cqw]
+            leading-[0.86]
+            tracking-[-0.015em]
+            md:tracking-[-0.035em]
 
             md:text-[14.5cqw]
             md:leading-[0.76]
@@ -200,6 +201,25 @@ export default function ServicesTitleHero() {
             </span>
           </span>
 
+          {/* CODING */}
+
+          <span
+            className="
+              relative
+              -left-[0.04em]
+              block
+
+              md:left-0
+              md:ml-[25%]
+            "
+          >
+            <RevealWord
+              word="SYNTAX"
+              delays={CODING_DELAYS}
+              reducedMotion={reducedMotion}
+            />
+          </span>
+
           {/* MOTION — MOBILE ONLY */}
 
           <span
@@ -214,25 +234,6 @@ export default function ServicesTitleHero() {
             <RevealWord
               word="MOTION"
               delays={MOTION_DELAYS}
-              reducedMotion={reducedMotion}
-            />
-          </span>
-
-          {/* CODING */}
-
-          <span
-            className="
-              relative
-              -left-[0.04em]
-              block
-
-              md:left-0
-              md:ml-[25%]
-            "
-          >
-            <RevealWord
-              word="CODING"
-              delays={CODING_DELAYS}
               reducedMotion={reducedMotion}
             />
           </span>
