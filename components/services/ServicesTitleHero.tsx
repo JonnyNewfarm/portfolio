@@ -245,7 +245,7 @@ export default function ServicesTitleHero() {
           gap-x-3
           pt-16
           text-[clamp(20px,2.4vw,40px)]
-          font-medium
+          font-semibold
           leading-none
           tracking-[-0.035em]
 
@@ -282,7 +282,7 @@ export default function ServicesTitleHero() {
             <a
               href="#services-list"
               aria-label="Scroll to services"
-              className="group block w-fit"
+              className="group hidden md:block w-fit"
             >
               <svg
                 aria-hidden="true"

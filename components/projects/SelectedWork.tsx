@@ -564,20 +564,21 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
         className="pointer-events-none absolute left-[29px] top-[calc(50%_-_40px)] z-20 -translate-y-1/2"
       >
         <div
-          aria-hidden="true"
-          className="absolute left-[320px] top-[67%] -translate-y-1/2"
+          data-selected-work-label
+          className="
+    pointer-events-none
+    absolute
+    -left-[7px]
+    top-[calc(71%_-_108px)]
+    -translate-y-full
+    whitespace-nowrap
+    text-[clamp(14px,1.3vw,22px)]
+    font-semibold
+    leading-none
+    tracking-[-0.035em]
+  "
         >
-          <svg
-            width="28"
-            height="28"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="square"
-          >
-            <path d="M21 12H4M12 4L4 12L12 20" />
-          </svg>
+          Selected work
         </div>
 
         {/* Keep the original anchor size and coordinate system. */}

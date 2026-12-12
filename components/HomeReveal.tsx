@@ -313,20 +313,21 @@ export default function HomeReveal() {
 
       // ARROW
 
-      const arrow = scope.querySelector<SVGElement>(
-        "#selected-work > div > svg",
+      // SELECTED WORK LABEL
+
+      const label = scope.querySelector<HTMLElement>(
+        "[data-selected-work-label]",
       );
 
-      if (arrow) {
+      if (label) {
         add(
-          arrow,
-          {
-            transform: "translateY(20px)",
-            opacity: 0,
-          },
+          label,
+          imageFrom,
           imageTo,
-          NAV_DURATION,
-          IMAGE_DELAY + 2 * IMAGE_STAGGER,
+          IMAGE_DURATION,
+          IMAGE_DELAY,
+          "linear",
+          imageKeyframes(window.innerHeight * 0.045),
         );
       }
 

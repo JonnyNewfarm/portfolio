@@ -144,7 +144,7 @@ export default function ServicesFooter() {
       <div className="hidden items-center justify-between gap-4 md:flex">
         <span>© 2026 Jonas Nygaard</span>
 
-        <span>Oslo, NORWAY</span>
+        <span>Oslo, Norway</span>
 
         <span className="tabular-nums">Local time {localTime}</span>
 

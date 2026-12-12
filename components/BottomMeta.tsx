@@ -68,8 +68,9 @@ export default function BottomMeta() {
             items-start
             whitespace-nowrap
             font-semibold
-            text-[clamp(20px,2vw,52px)]
-            leading-[0.95]
+            text-[clamp(11px,3.5vw,14px)]
+            lg:text-[clamp(16px,1.25vw,22px)]
+            leading-[0.96]
             tracking-[-0.035em]
           "
         >

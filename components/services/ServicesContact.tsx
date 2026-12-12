@@ -1,17 +1,49 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { SplitText } from "gsap/SplitText";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 gsap.registerPlugin(SplitText, ScrollTrigger);
 
+const EMAIL = "jonasnygaard96@gmail.com";
+
 const description =
   "Have an idea, a project in mind, or a website that could be so much more? I design and develop thoughtful digital experiences, from custom websites to interactive details and animations.";
 
 export default function ServicesContact() {
   const textRef = useRef<HTMLParagraphElement>(null);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "error">(
+    "idle",
+  );
+
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(EMAIL);
+      setCopyStatus("copied");
+    } catch {
+      setCopyStatus("error");
+    }
+
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+    }
+
+    timeoutRef.current = setTimeout(() => {
+      setCopyStatus("idle");
+    }, 2000);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, []);
 
   useLayoutEffect(() => {
     const text = textRef.current;
@@ -67,6 +99,7 @@ export default function ServicesContact() {
         px-3
         pt-[26vw]
         pb-[24vw]
+
         md:px-5
         md:pt-[12vw]
         md:pb-[12vw]
@@ -77,6 +110,7 @@ export default function ServicesContact() {
           grid
           grid-cols-6
           gap-x-3
+
           md:grid-cols-12
           md:gap-x-[20px]
         "
@@ -99,6 +133,60 @@ export default function ServicesContact() {
         >
           {description}
         </p>
+
+        {/* COPY EMAIL */}
+
+        <div
+          className="
+            col-start-1
+            col-span-6
+            mt-6
+
+            md:col-span-7
+            md:mt-8
+          "
+        >
+          <button
+            type="button"
+            onClick={copyEmail}
+            aria-label={`Copy email address: ${EMAIL}`}
+            className="
+              w-fit
+              cursor-pointer
+              text-left
+              text-[clamp(14px,1.3vw,22px)]
+              font-semibold
+              leading-none
+              tracking-[-0.035em]
+              underline
+              underline-offset-4
+              decoration-1
+
+              transition-opacity
+              duration-300
+              hover:opacity-60
+            "
+          >
+            {EMAIL}
+          </button>
+
+          <span
+            aria-live="polite"
+            className="
+              ml-3
+              text-[clamp(14px,1.3vw,22px)]
+              font-medium
+              tracking-[-0.035em]
+              opacity-60
+            "
+          >
+            {copyStatus === "copied"
+              ? "Copied!"
+              : copyStatus === "error"
+                ? "Copy failed"
+                : ""}
+          </span>
+        </div>
       </div>
     </section>
   );

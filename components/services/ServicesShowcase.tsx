@@ -37,7 +37,7 @@ export default function ServicesShowcase() {
       className="
         w-full
         scroll-mt-28
-        px-3
+        px-[5%]
         pt-10
 
         md:px-5
@@ -51,14 +51,15 @@ export default function ServicesShowcase() {
           items-start
           gap-x-3
 
-          text-[clamp(17px,6vw,26px)]
+          text-[clamp(24px,7.2vw,34px)]
           font-medium
-          leading-[0.95]
+          leading-[1.05]
           tracking-[-0.035em]
 
           md:grid-cols-12
           md:gap-x-[20px]
           md:text-[2.4vw]
+          md:leading-[0.95]
         "
       >
         <div
@@ -66,7 +67,7 @@ export default function ServicesShowcase() {
             col-span-6
             flex
             flex-col
-            gap-6
+            gap-[13vw]
 
             md:col-start-7
             md:col-span-6
@@ -82,12 +83,22 @@ export default function ServicesShowcase() {
                 grid-cols-6
                 items-start
                 gap-x-3
+
                 md:gap-x-[20px]
               "
             >
               {/* STATIC NUMBER */}
 
-              <span className="col-start-1 row-start-1 tabular-nums">
+              <span
+                className="
+                  col-start-1
+                  row-start-1
+                  font-bold
+                  tabular-nums
+
+                  md:font-medium
+                "
+              >
                 ({index + 1})
               </span>
 
@@ -109,7 +120,10 @@ export default function ServicesShowcase() {
                 {/* TITLE */}
 
                 <motion.h3
-                  className="font-semibold"
+                  className="
+                    font-medium
+                    md:font-semibold
+                  "
                   variants={{
                     hidden: {
                       opacity: 0,
@@ -132,6 +146,15 @@ export default function ServicesShowcase() {
                 {/* DESCRIPTION REVEAL */}
 
                 <motion.ul
+                  className="
+                    mt-3
+                    text-[clamp(16px,4.4vw,21px)]
+                    leading-[1.25]
+
+                    md:mt-1
+                    md:text-inherit
+                    md:leading-[1]
+                  "
                   variants={{
                     hidden: {},
                     visible: {
