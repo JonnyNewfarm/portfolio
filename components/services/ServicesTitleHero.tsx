@@ -7,8 +7,9 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 
 const DESIGN_DELAYS = [100, 210, 35, 0, 155, 65];
 const AND_DELAYS = [140, 40, 190];
-const CODING_DELAYS = [155, 45, 210, 80, 0, 125];
-const MOTION_DELAYS = [65, 180, 0, 125, 40, 210];
+const SYNTAX_DELAYS = [155, 45, 210, 80, 0, 125];
+
+const MOBILE_LINES = ["DESIGN,", "SYNTAX", "AND MOTION."];
 
 function RevealWord({
   word,
@@ -78,13 +79,13 @@ export default function ServicesTitleHero() {
       className="
         relative
         flex
+        min-h-svh
         w-full
         flex-col
         px-3
-        pt-[120px]
+        pt-[100px]
         pb-5
 
-        min-h-svh
         md:px-[20px]
         md:pt-[clamp(160px,24svh,250px)]
         md:pb-[20px]
@@ -97,145 +98,138 @@ export default function ServicesTitleHero() {
             text-left
             font-black
             uppercase
-            text-[14cqw]
-            leading-[0.86]
-            tracking-[-0.015em]
-            md:tracking-[-0.035em]
+            text-[8.2cqw]
+            leading-[0.92]
+            tracking-[-0.025em]
 
             md:text-[14.5cqw]
             md:leading-[0.76]
+            md:tracking-[-0.035em]
           "
         >
-          <span className="sr-only md:hidden">Design, coding and motion</span>
+          <span className="sr-only md:hidden">Design, syntax and motion.</span>
 
-          <span className="sr-only hidden md:block">Design and coding</span>
+          <span className="sr-only hidden md:block">Design and syntax</span>
 
-          {/* DESIGN — VIDEO — AND */}
+          {/* MOBILE */}
 
-          <span
-            className="
-              block
-              w-full
-              whitespace-nowrap
-
-              md:flex
-              md:items-center
-              md:gap-[0.8cqw]
-            "
-          >
-            {/* DESIGN */}
-
-            <span
-              className="
-                relative
-                -left-[0.06em]
-                block
-                w-fit
-
-                md:left-0
-                md:shrink-0
-              "
-            >
-              <RevealWord
-                word="DESIGN"
-                delays={DESIGN_DELAYS}
-                reducedMotion={reducedMotion}
-              />
-            </span>
-
-            {/* DESKTOP VIDEO */}
-
-            <span
-              aria-hidden="true"
-              className="
-                relative
-                hidden
-                h-[1cap]
-                min-w-0
-                flex-1
-                overflow-hidden
-
-                md:block
-              "
-            >
-              <motion.span
-                initial={reducedMotion ? false : { y: "105%" }}
-                animate={{ y: "0%" }}
-                transition={{
-                  duration: reducedMotion ? 0 : 1.15,
-                  delay: reducedMotion ? 0 : 0.32,
-                  ease: EASE,
-                }}
-                className="relative block h-full w-full"
+          <span aria-hidden="true" className="block md:hidden">
+            {MOBILE_LINES.map((line, index) => (
+              <span
+                key={line}
+                className="
+                  block
+                  overflow-hidden
+                  whitespace-nowrap
+                  -my-[0.08em]
+                  py-[0.08em]
+                "
               >
-                {isDesktop && (
-                  <video
-                    src="/city.mp4"
-                    autoPlay={!reducedMotion}
-                    muted
-                    loop
-                    playsInline
-                    preload="auto"
-                    disablePictureInPicture
-                    className="
-                      pointer-events-none
-                      absolute
-                      inset-0
-                      h-full
-                      w-full
-                      object-cover
-                    "
-                  />
-                )}
-              </motion.span>
+                <motion.span
+                  initial={reducedMotion ? false : { y: "115%" }}
+                  animate={{ y: "0%" }}
+                  transition={{
+                    duration: reducedMotion ? 0 : 0.9,
+                    delay: reducedMotion ? 0 : 0.1 + index * 0.08,
+                    ease: EASE,
+                  }}
+                  className="block"
+                >
+                  {line}
+                </motion.span>
+              </span>
+            ))}
+          </span>
+
+          {/* DESKTOP */}
+
+          <span className="hidden md:block">
+            {/* DESIGN — VIDEO — AND */}
+
+            <span
+              className="
+                flex
+                w-full
+                items-center
+                gap-[0.8cqw]
+                whitespace-nowrap
+              "
+            >
+              {/* DESIGN */}
+
+              <span className="block w-fit shrink-0">
+                <RevealWord
+                  word="DESIGN"
+                  delays={DESIGN_DELAYS}
+                  reducedMotion={reducedMotion}
+                />
+              </span>
+
+              {/* VIDEO */}
+
+              <span
+                aria-hidden="true"
+                className="
+                  relative
+                  block
+                  h-[1cap]
+                  min-w-0
+                  flex-1
+                  overflow-hidden
+                "
+              >
+                <motion.span
+                  initial={reducedMotion ? false : { y: "105%" }}
+                  animate={{ y: "0%" }}
+                  transition={{
+                    duration: reducedMotion ? 0 : 1.15,
+                    delay: reducedMotion ? 0 : 0.32,
+                    ease: EASE,
+                  }}
+                  className="relative block h-full w-full"
+                >
+                  {isDesktop && (
+                    <video
+                      src="/city.mp4"
+                      autoPlay={!reducedMotion}
+                      muted
+                      loop
+                      playsInline
+                      preload="auto"
+                      disablePictureInPicture
+                      className="
+                        pointer-events-none
+                        absolute
+                        inset-0
+                        h-full
+                        w-full
+                        object-cover
+                      "
+                    />
+                  )}
+                </motion.span>
+              </span>
+
+              {/* AND */}
+
+              <span className="block shrink-0">
+                <RevealWord
+                  word="AND"
+                  delays={AND_DELAYS}
+                  reducedMotion={reducedMotion}
+                />
+              </span>
             </span>
 
-            {/* AND — DESKTOP ONLY */}
+            {/* SYNTAX */}
 
-            <span className="hidden shrink-0 md:block">
+            <span className="relative ml-[25%] block">
               <RevealWord
-                word="AND"
-                delays={AND_DELAYS}
+                word="SYNTAX"
+                delays={SYNTAX_DELAYS}
                 reducedMotion={reducedMotion}
               />
             </span>
-          </span>
-
-          {/* CODING */}
-
-          <span
-            className="
-              relative
-              -left-[0.04em]
-              block
-
-              md:left-0
-              md:ml-[25%]
-            "
-          >
-            <RevealWord
-              word="SYNTAX"
-              delays={CODING_DELAYS}
-              reducedMotion={reducedMotion}
-            />
-          </span>
-
-          {/* MOTION — MOBILE ONLY */}
-
-          <span
-            className="
-              relative
-              -left-[0.05em]
-              block
-
-              md:hidden
-            "
-          >
-            <RevealWord
-              word="MOTION"
-              delays={MOTION_DELAYS}
-              reducedMotion={reducedMotion}
-            />
           </span>
         </h1>
       </div>
@@ -249,13 +243,13 @@ export default function ServicesTitleHero() {
           w-full
           items-center
           gap-x-3
-          md:grid
           pt-16
           text-[clamp(20px,2.4vw,40px)]
           font-medium
           leading-none
           tracking-[-0.035em]
 
+          md:grid
           md:grid-cols-12
           md:gap-x-5
         "

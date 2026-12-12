@@ -51,7 +51,7 @@ export default function ServicesShowcase() {
           items-start
           gap-x-3
 
-          text-[clamp(17px,4.5vw,26px)]
+          text-[clamp(17px,6vw,26px)]
           font-medium
           leading-[0.95]
           tracking-[-0.035em]

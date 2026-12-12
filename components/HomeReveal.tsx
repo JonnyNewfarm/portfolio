@@ -222,19 +222,23 @@ export default function HomeReveal() {
             );
           });
 
-        const image = content.querySelector<HTMLImageElement>("img");
+        const images = Array.from(
+          content.querySelectorAll<HTMLImageElement>("img"),
+        ).slice(0, pathname === "/" ? 1 : 3);
 
-        if (image) {
+        const keyframes = imageKeyframes(window.innerHeight * 0.045);
+
+        images.forEach((image, index) => {
           add(
             image,
             imageFrom,
             imageTo,
             1050,
-            40,
+            40 + index * IMAGE_STAGGER,
             "linear",
-            imageKeyframes(window.innerHeight * 0.045),
+            keyframes,
           );
-        }
+        });
 
         mobilePrepared = true;
 
