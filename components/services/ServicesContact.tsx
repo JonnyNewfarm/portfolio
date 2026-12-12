@@ -1,14 +1,62 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import { useLayoutEffect, useRef } from "react";
+import gsap from "gsap";
+import { SplitText } from "gsap/SplitText";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 
-const ease = [0.16, 1, 0.3, 1] as const;
+gsap.registerPlugin(SplitText, ScrollTrigger);
 
 const description =
   "Have an idea, a project in mind, or a website that could be so much more? I design and develop thoughtful digital experiences, from custom websites to interactive details and animations.";
 
 export default function ServicesContact() {
-  const reducedMotion = useReducedMotion();
+  const textRef = useRef<HTMLParagraphElement>(null);
+
+  useLayoutEffect(() => {
+    const text = textRef.current;
+
+    if (!text) return;
+
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    if (reducedMotion) return;
+
+    const split = SplitText.create(text, {
+      type: "lines",
+      mask: "lines",
+      autoSplit: true,
+
+      onSplit(self) {
+        // Prevent clipping with tight line-height.
+        gsap.set(self.masks, {
+          paddingTop: "0.12em",
+          paddingBottom: "0.2em",
+          marginTop: "-0.12em",
+          marginBottom: "-0.2em",
+        });
+
+        return gsap.from(self.lines, {
+          yPercent: 120,
+          duration: 0.9,
+          stagger: 0.075,
+          ease: "power4.out",
+
+          scrollTrigger: {
+            trigger: text,
+            start: "top 90%",
+            once: true,
+          },
+        });
+      },
+    });
+
+    return () => {
+      split.revert();
+    };
+  }, []);
 
   return (
     <section
@@ -33,14 +81,8 @@ export default function ServicesContact() {
           md:gap-x-[20px]
         "
       >
-        <motion.p
-          initial={reducedMotion ? false : { opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.15 }}
-          transition={{
-            duration: reducedMotion ? 0 : 0.9,
-            ease,
-          }}
+        <p
+          ref={textRef}
           className="
             col-start-1
             col-span-5
@@ -56,7 +98,7 @@ export default function ServicesContact() {
           "
         >
           {description}
-        </motion.p>
+        </p>
       </div>
     </section>
   );
