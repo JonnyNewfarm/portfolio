@@ -149,6 +149,7 @@ export default function ServicesShowcase() {
                   className="
                     mt-3
                     text-[clamp(16px,4.4vw,21px)]
+                    md:text-[clamp(16px,4.6vw,28px)]
                     leading-[1.25]
 
                     md:mt-1
