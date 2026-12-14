@@ -82,15 +82,12 @@ function DescriptionReveal({
     <p
       ref={ref}
       className="
-  mt-3
-  text-[clamp(16px,4.4vw,21px)]
-  leading-[1.25]
+        text-[clamp(16px,4.4vw,21px)]
+        leading-[1.25]
 
-  md:mt-2
-  md:max-w-[75%]
-  md:text-inherit
-  md:leading-[1.1]
-"
+        md:text-[2.15vw]
+        md:leading-[1.08]
+      "
     >
       {text}
     </p>
@@ -107,7 +104,7 @@ export default function ServicesShowcase() {
       className="
         w-full
         scroll-mt-28
-        px-[5%]
+        px-3
         pt-10
 
         md:px-5
@@ -116,112 +113,107 @@ export default function ServicesShowcase() {
     >
       <div
         className="
-          grid
-          grid-cols-6
-          items-start
-          gap-x-3
+          flex
+          flex-col
+          gap-[13vw]
 
           text-[clamp(24px,7.2vw,34px)]
           font-medium
           leading-[1.05]
           tracking-[-0.035em]
 
-          md:grid-cols-12
-          md:gap-x-[20px]
-          md:text-[2.4vw]
-          md:leading-[0.95]
+          md:gap-[6vw]
+          md:text-[2.15vw]
+          md:leading-[1.08]
         "
       >
-        <div
-          className="
-            col-span-6
-            flex
-            flex-col
-            gap-[13vw]
+        {services.map((service, index) => (
+          <motion.article
+            key={service.id}
+            id={service.id}
+            initial={reducedMotion ? false : "hidden"}
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.2 }}
+            className="
+              grid
+              grid-cols-6
+              items-start
+              gap-x-3
+              gap-y-3
 
-            md:col-start-7
-            md:col-span-6
-md:gap-[2em]          "
-        >
-          {services.map((service, index) => (
-            <article
-              key={service.id}
-              id={service.id}
+              md:grid-cols-12
+              md:gap-x-5
+              md:gap-y-0
+            "
+          >
+            {/* NUMBER */}
+
+            <span
               className="
-                grid
-                grid-cols-6
-                items-start
-                gap-x-3
+                col-start-1
+                row-start-1
+                font-bold
+                tabular-nums
 
-                md:gap-x-[20px]
+                md:font-medium
               "
             >
-              {/* STATIC NUMBER */}
+              ({index + 1})
+            </span>
 
-              <span
-                className="
-                  col-start-1
-                  row-start-1
-                  font-bold
-                  tabular-nums
+            {/* TITLE */}
 
-                  md:font-medium
-                "
-              >
-                ({index + 1})
-              </span>
+            <div
+              className="
+                col-start-2
+                col-span-5
+                row-start-1
+                overflow-hidden
 
-              {/* SERVICE */}
-
-              <motion.div
-                initial={reducedMotion ? false : "hidden"}
-                whileInView="visible"
-                viewport={{ once: true, amount: 0.2 }}
-                className="
-                  col-start-2
-                  col-span-5
-                  row-start-1
-
-                  md:col-start-3
-                  md:col-span-4
-                "
-              >
-                {/* TITLE */}
-
-                <motion.h3
-                  className="
-                    font-medium
-                    md:font-semibold
-                  "
-                  variants={{
-                    hidden: {
-                      opacity: 0,
-                      y: 20,
+                md:col-start-5
+                md:col-span-3
+              "
+            >
+              <motion.h3
+                className="font-medium"
+                variants={{
+                  hidden: {
+                    y: "110%",
+                  },
+                  visible: {
+                    y: "0%",
+                    transition: {
+                      duration: reducedMotion ? 0 : 0.8,
+                      delay: reducedMotion ? 0 : index * 0.04,
+                      ease,
                     },
-                    visible: {
-                      opacity: 1,
-                      y: 0,
-                      transition: {
-                        duration: reducedMotion ? 0 : 0.8,
-                        delay: reducedMotion ? 0 : index * 0.04,
-                        ease,
-                      },
-                    },
-                  }}
-                >
-                  {service.title}
-                </motion.h3>
+                  },
+                }}
+              >
+                {service.title}
+              </motion.h3>
+            </div>
 
-                {/* DESCRIPTION */}
+            {/* DESCRIPTION */}
 
-                <DescriptionReveal
-                  text={service.description}
-                  reducedMotion={reducedMotion}
-                />
-              </motion.div>
-            </article>
-          ))}
-        </div>
+            <div
+              className="
+                col-start-2
+                col-span-5
+                row-start-2
+
+                md:col-start-9
+                md:col-span-4
+                md:row-start-1
+              "
+            >
+              <DescriptionReveal
+                text={service.description}
+                reducedMotion={reducedMotion}
+              />
+            </div>
+          </motion.article>
+        ))}
       </div>
     </section>
   );

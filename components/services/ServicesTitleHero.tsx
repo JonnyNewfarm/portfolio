@@ -235,82 +235,37 @@ export default function ServicesTitleHero() {
         </h1>
       </div>
 
-      {/* SERVICES / SCROLL INDICATOR */}
+      {/* SCROLL INTRO */}
 
       <div
         className="
           mt-auto
-          flex
           w-full
-          items-center
-          gap-x-3
           pt-16
-          text-[clamp(20px,2.4vw,40px)]
-          font-semibold
-          leading-none
+          text-[16px]
+          font-medium
+          leading-[1.05]
           tracking-[-0.035em]
 
-          md:grid
-          md:grid-cols-12
-          md:gap-x-5
+          md:text-[clamp(18px,1.25vw,22px)]
         "
       >
-        <div className="col-start-1 col-span-3 overflow-hidden md:col-span-6">
-          <motion.span
-            initial={reducedMotion ? false : { y: "110%" }}
-            animate={{ y: "0%" }}
-            transition={{
-              duration: reducedMotion ? 0 : 0.9,
-              delay: reducedMotion ? 0 : 0.45,
-              ease: EASE,
-            }}
-            className="block"
-          >
-            Services
-          </motion.span>
-        </div>
-
-        <div className="col-start-4 col-span-2 overflow-hidden md:col-start-7">
-          <motion.div
-            initial={reducedMotion ? false : { y: "110%" }}
-            animate={{ y: "0%" }}
-            transition={{
-              duration: reducedMotion ? 0 : 0.9,
-              delay: reducedMotion ? 0 : 0.55,
-              ease: EASE,
-            }}
-          >
-            <a
-              href="#services-list"
-              aria-label="Scroll to services"
-              className="group hidden md:block w-fit"
+        {["A closer look", "at what i do"].map((line, index) => (
+          <div key={line} className="overflow-hidden">
+            <motion.span
+              initial={reducedMotion ? false : { y: "110%" }}
+              animate={{ y: "0%" }}
+              transition={{
+                duration: reducedMotion ? 0 : 0.9,
+                delay: reducedMotion ? 0 : 0.45 + index * 0.08,
+                ease: EASE,
+              }}
+              className="block"
             >
-              <svg
-                aria-hidden="true"
-                width="32"
-                height="32"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="square"
-                className="
-                  h-6
-                  w-6
-                  shrink-0
-                  transition-transform
-                  duration-500
-                  group-hover:translate-y-1
-
-                  md:h-8
-                  md:w-8
-                "
-              >
-                <path d="M12 3V20M4 12L12 20L20 12" />
-              </svg>
-            </a>
-          </motion.div>
-        </div>
+              {line}
+            </motion.span>
+          </div>
+        ))}
       </div>
     </section>
   );
