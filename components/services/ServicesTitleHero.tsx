@@ -195,6 +195,7 @@ export default function ServicesTitleHero() {
                       muted
                       loop
                       playsInline
+                      poster="/city-poster.jpg"
                       preload="auto"
                       disablePictureInPicture
                       className="

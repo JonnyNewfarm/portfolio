@@ -1,6 +1,12 @@
 "use client";
 
+import { useLayoutEffect, useRef } from "react";
 import { motion, useReducedMotion } from "framer-motion";
+import gsap from "gsap";
+import { SplitText } from "gsap/SplitText";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+gsap.registerPlugin(SplitText, ScrollTrigger);
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
@@ -8,24 +14,88 @@ const services = [
   {
     id: "web-design",
     title: "Web design",
-    items: ["UI/UX design", "Typography"],
+    description:
+      "Distinctive digital experiences shaped around your identity. Thoughtful layouts, typography and carefully crafted interfaces that make an impression.",
   },
   {
     id: "web-development",
     title: "Web development",
-    items: ["Modern technologies", "Responsive layout", "Performance", "SEO"],
+    description:
+      "Custom websites built from the ground up. Responsive, performant and developed with modern technologies to create seamless digital experiences.",
   },
   {
     id: "motion-design",
     title: "Animation",
-    items: [
-      "Motion design",
-      "Micro interactions",
-      "Creative transitions",
-      "Interactivity",
-    ],
+    description:
+      "Motion brings digital experiences to life. From subtle interactions and creative transitions to expressive animations and immersive web experiences.",
   },
 ];
+
+function DescriptionReveal({
+  text,
+  reducedMotion,
+}: {
+  text: string;
+  reducedMotion: boolean | null;
+}) {
+  const ref = useRef<HTMLParagraphElement>(null);
+
+  useLayoutEffect(() => {
+    const element = ref.current;
+
+    if (!element || reducedMotion) return;
+
+    const split = SplitText.create(element, {
+      type: "lines",
+      mask: "lines",
+      autoSplit: true,
+
+      onSplit(self) {
+        return gsap.fromTo(
+          self.lines,
+          {
+            yPercent: 110,
+          },
+          {
+            yPercent: 0,
+            duration: 0.85,
+            stagger: 0.06,
+            delay: 0.08,
+            ease: "power3.out",
+
+            scrollTrigger: {
+              trigger: element,
+              start: "top 95%",
+              once: true,
+            },
+          },
+        );
+      },
+    });
+
+    return () => {
+      split.revert();
+    };
+  }, [text, reducedMotion]);
+
+  return (
+    <p
+      ref={ref}
+      className="
+  mt-3
+  text-[clamp(16px,4.4vw,21px)]
+  leading-[1.25]
+
+  md:mt-2
+  md:max-w-[75%]
+  md:text-inherit
+  md:leading-[1.1]
+"
+    >
+      {text}
+    </p>
+  );
+}
 
 export default function ServicesShowcase() {
   const reducedMotion = useReducedMotion();
@@ -71,8 +141,7 @@ export default function ServicesShowcase() {
 
             md:col-start-7
             md:col-span-6
-            md:gap-[1em]
-          "
+md:gap-[2em]          "
         >
           {services.map((service, index) => (
             <article
@@ -143,58 +212,12 @@ export default function ServicesShowcase() {
                   {service.title}
                 </motion.h3>
 
-                {/* DESCRIPTION REVEAL */}
+                {/* DESCRIPTION */}
 
-                <motion.ul
-                  className="
-                    mt-3
-                    text-[clamp(16px,4.4vw,21px)]
-                    md:text-[clamp(16px,4.6vw,28px)]
-                    leading-[1.25]
-
-                    md:mt-1
-                    md:text-inherit
-                    md:leading-[1]
-                  "
-                  variants={{
-                    hidden: {},
-                    visible: {
-                      transition: {
-                        delayChildren: reducedMotion ? 0 : 0.08,
-                        staggerChildren: reducedMotion ? 0 : 0.06,
-                      },
-                    },
-                  }}
-                >
-                  {service.items.map((item) => (
-                    <li
-                      key={item}
-                      className="
-                        overflow-hidden
-                        pb-[0.15em]
-                        -mb-[0.15em]
-                      "
-                    >
-                      <motion.span
-                        className="block"
-                        variants={{
-                          hidden: {
-                            y: "110%",
-                          },
-                          visible: {
-                            y: "0%",
-                            transition: {
-                              duration: reducedMotion ? 0 : 0.85,
-                              ease,
-                            },
-                          },
-                        }}
-                      >
-                        {item}
-                      </motion.span>
-                    </li>
-                  ))}
-                </motion.ul>
+                <DescriptionReveal
+                  text={service.description}
+                  reducedMotion={reducedMotion}
+                />
               </motion.div>
             </article>
           ))}

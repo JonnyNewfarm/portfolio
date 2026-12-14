@@ -55,6 +55,15 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={geist.variable}>
+      <head>
+        <link
+          rel="preload"
+          as="image"
+          href="/city-poster.jpg"
+          media="(min-width: 768px)"
+        />
+      </head>
+
       <body className={geist.className}>
         <PortfolioShell>{children}</PortfolioShell>
 
