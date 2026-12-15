@@ -190,7 +190,7 @@ export default function ServicesTitleHero() {
                 >
                   {isDesktop && (
                     <video
-                      src="/city.mp4"
+                      src="/portfolio-vid.mp4"
                       autoPlay={!reducedMotion}
                       muted
                       loop
@@ -250,7 +250,7 @@ export default function ServicesTitleHero() {
           md:text-[clamp(18px,1.25vw,22px)]
         "
       >
-        {["A closer look", "at what i do"].map((line, index) => (
+        {["A closer look", "at what I do"].map((line, index) => (
           <div key={line} className="overflow-hidden">
             <motion.span
               initial={reducedMotion ? false : { y: "110%" }}
