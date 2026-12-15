@@ -65,7 +65,10 @@ function MobilePortrait() {
     </figure>
   );
 }
+
 function MobileHome({ projects }: { projects: Project[] }) {
+  const reducedMotion = useReducedMotion();
+
   return (
     <main className="min-h-svh overflow-x-hidden">
       {/* HERO */}
@@ -74,56 +77,56 @@ function MobileHome({ projects }: { projects: Project[] }) {
         data-mobile-hero
         aria-label="Introduction"
         className="
-    relative
-    grid
-    min-h-svh
-    w-full
-    grid-rows-[1fr_auto_1fr]
-    px-3
-    pb-3
+          relative
+          grid
+          min-h-svh
+          w-full
+          grid-rows-[1fr_auto_1fr]
+          px-3
+          pb-3
 
-    sm:min-h-svh
-    sm:grid-rows-[auto_auto]
-    sm:gap-y-[16vw]
-    sm:pt-[20vw]
-    sm:pb-4
-  "
+          sm:min-h-svh
+          sm:grid-rows-[auto_auto]
+          sm:gap-y-[16vw]
+          sm:pt-[20vw]
+          sm:pb-4
+        "
       >
         <div
           className="
-      row-start-2
-      w-full
-      self-center
-      sm:row-start-1
-    "
+            row-start-2
+            w-full
+            self-center
+            sm:row-start-1
+          "
         >
           <MobilePortrait />
         </div>
 
         <h1
           className="
-      row-start-3
-      flex
-      w-full
-      items-start
-      self-end
-      whitespace-nowrap
-      font-black
-      text-[16.5vw]
-      leading-[0.85]
-      tracking-[-0.035em]
-      sm:row-start-2
-    "
+            row-start-3
+            flex
+            w-full
+            items-start
+            self-end
+            whitespace-nowrap
+            font-black
+            text-[16.5vw]
+            leading-[0.85]
+            tracking-[-0.035em]
+            sm:row-start-2
+          "
         >
           NEWFARM
           <span
             className="
-        ml-[0.12em]
-        mt-[0.05em]
-        text-[0.42em]
-        leading-none
-        tracking-normal
-      "
+              ml-[0.12em]
+              mt-[0.05em]
+              text-[0.42em]
+              leading-none
+              tracking-normal
+            "
           >
             ™
           </span>
@@ -144,7 +147,22 @@ function MobileHome({ projects }: { projects: Project[] }) {
               href={`/projects/${project.slug}`}
               className="block w-full cursor-pointer"
             >
-              <div className="w-full overflow-hidden">
+              <motion.div
+                initial={reducedMotion ? false : { opacity: 0, y: 20 }}
+                whileInView={{
+                  opacity: 1,
+                  y: 0,
+                }}
+                viewport={{
+                  once: true,
+                  amount: 0.15,
+                }}
+                transition={{
+                  duration: reducedMotion ? 0 : 0.85,
+                  ease,
+                }}
+                className="w-full overflow-hidden"
+              >
                 <img
                   src={project.images[0]}
                   alt={project.title}
@@ -155,7 +173,7 @@ function MobileHome({ projects }: { projects: Project[] }) {
                   draggable={false}
                   className="block aspect-[4/5] w-full object-cover"
                 />
-              </div>
+              </motion.div>
 
               <div
                 className="
@@ -184,13 +202,17 @@ function MobileHome({ projects }: { projects: Project[] }) {
     </main>
   );
 }
+
 function MobileProjectDetail({ project }: { project: Project }) {
   const credits = [
     { label: "Year", value: project.year },
-
     { label: "Design", value: project.design },
     { label: "Dev", value: project.dev },
-  ];
+  ].filter((item) => item.value?.trim());
+
+  const liveUrl = project.liveUrl?.trim() ?? "";
+
+  const hasLiveLink = liveUrl !== "" && liveUrl.toLowerCase() !== "no-link";
 
   return (
     <main
@@ -265,13 +287,15 @@ function MobileProjectDetail({ project }: { project: Project }) {
             </div>
           ))}
 
-          {project.liveUrl?.trim() && (
-            <div className="flex items-start justify-between gap-4">
-              <dt>Website</dt>
+          {/* WEBSITE */}
 
-              <dd>
+          <div className="flex items-start justify-between gap-4">
+            <dt>Website</dt>
+
+            <dd>
+              {hasLiveLink ? (
                 <a
-                  href={project.liveUrl}
+                  href={liveUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="
@@ -309,9 +333,11 @@ function MobileProjectDetail({ project }: { project: Project }) {
                     <path d="M5 19 19 5M8 5h11v11" />
                   </svg>
                 </a>
-              </dd>
-            </div>
-          )}
+              ) : (
+                <span className="font-bold">Not live</span>
+              )}
+            </dd>
+          </div>
         </dl>
       </section>
 

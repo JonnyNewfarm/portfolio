@@ -80,9 +80,15 @@ export default function ImageCard({
     pitch: 0,
   });
 
-  const config = STACK[index];
+  const spacing = STACK[1].x - STACK[0].x;
+
+  const config = STACK[index] ?? {
+    ...STACK[1],
+    x: STACK[0].x + index * spacing,
+  };
+
   const mobile = size.width < 430;
-  const homeX = mobile ? (index === 0 ? -1.25 : 0.95) : config.x;
+  const homeX = mobile ? -1.25 + index * 2.2 : config.x;
   const restYaw = 0;
   const image = texture.image as
     { width?: number; height?: number } | undefined;

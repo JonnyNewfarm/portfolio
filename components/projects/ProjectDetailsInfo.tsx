@@ -19,11 +19,18 @@ export default function ProjectDetailsInfo({
 }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const linkRef = useRef<HTMLAnchorElement>(null);
+  const statusRef = useRef<HTMLSpanElement>(null);
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
+
+  const liveUrl = project.liveUrl?.trim() ?? "";
+
+  const hasLiveLink = liveUrl !== "" && liveUrl.toLowerCase() !== "no-link";
+
+  const hasDeveloper = Boolean(project.dev?.trim());
 
   useLayoutEffect(() => {
     const root = rootRef.current;
-    const link = linkRef.current;
+    const link = linkRef.current ?? statusRef.current;
 
     if (!root) return;
 
@@ -134,7 +141,7 @@ export default function ProjectDetailsInfo({
     return () => {
       tl.kill();
     };
-  }, [project.slug, ready, focused, reversing]);
+  }, [project.slug, ready, focused, reversing, hasLiveLink]);
 
   const hidden = !ready || focused || reversing;
 
@@ -157,6 +164,7 @@ export default function ProjectDetailsInfo({
         "
       >
         {/* YEAR — TOP RIGHT */}
+
         <div
           data-detail
           className={`
@@ -170,6 +178,7 @@ export default function ProjectDetailsInfo({
         </div>
 
         {/* DESIGN & DEV — BOTTOM RIGHT */}
+
         <div
           data-detail
           className={`
@@ -180,16 +189,17 @@ export default function ProjectDetailsInfo({
             ${textClass}
           `}
         >
-          Design & Dev — {project.design}
+          {hasDeveloper ? "Design & Dev" : "Design"} — {project.design}
         </div>
       </div>
 
       {/* WEBSITE LINK — BOTTOM LEFT */}
-      {project.liveUrl.trim() && (
+
+      {hasLiveLink ? (
         <a
           ref={linkRef}
           data-project-live-link
-          href={project.liveUrl}
+          href={liveUrl}
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`View ${project.title} live website`}
@@ -217,11 +227,11 @@ export default function ProjectDetailsInfo({
         >
           <span
             className="
-              text-[20px]
+              text-[clamp(16px,1.1vw,21px)]
               font-semibold
               leading-none
               tracking-[-0.01em]
-text-[clamp(16px,1.1vw,21px)]            "
+            "
           >
             View live project
           </span>
@@ -249,6 +259,28 @@ text-[clamp(16px,1.1vw,21px)]            "
             <path d="M9 5H19V15" />
           </svg>
         </a>
+      ) : (
+        <span
+          ref={statusRef}
+          aria-hidden={hidden}
+          className="
+            pointer-events-none
+            fixed
+            bottom-[4.5svh]
+            left-[3.5vw]
+            z-[88]
+            text-[clamp(16px,1.1vw,21px)]
+            font-semibold
+            leading-none
+            tracking-[-0.01em]
+            text-[#ece9e4]
+            opacity-0
+            max-md:bottom-[5svh]
+            max-md:left-[5vw]
+          "
+        >
+          Not live
+        </span>
       )}
     </>
   );

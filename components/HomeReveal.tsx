@@ -303,12 +303,15 @@ export default function HomeReveal() {
 
       const cards = Array.from(
         scope.querySelectorAll<HTMLElement>("[data-split-home-card]"),
-      ).slice(0, 2);
+      );
 
       cards.forEach((element, index) => {
         const cardIndex = Number(element.dataset.splitHomeCard ?? index);
 
-        addImage(element, cardIndex === 1 ? 0 : 1);
+        addImage(
+          element,
+          cardIndex === 0 ? 1 : cardIndex === 1 ? 0 : cardIndex,
+        );
       });
 
       // ARROW

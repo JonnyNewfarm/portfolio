@@ -15,7 +15,13 @@ export type Project = {
   liveUrl: string;
 };
 
-type SanityProject = Omit<Project, "number">;
+type SanityProject = Omit<
+  Project,
+  "number" | "dev" | "liveUrl"
+> & {
+  dev?: string | null;
+  liveUrl?: string | null;
+};
 
 export const getProjects = unstable_cache(
   async (): Promise<Project[]> => {
@@ -39,6 +45,8 @@ export const getProjects = unstable_cache(
 
     return projects.map((project, index) => ({
       ...project,
+      dev: project.dev?.trim() ?? "",
+      liveUrl: project.liveUrl?.trim() ?? "",
       images: (project.images ?? []).filter(Boolean),
       number: String(index + 1).padStart(2, "0"),
     }));

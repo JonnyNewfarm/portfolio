@@ -95,7 +95,7 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
   useEffect(() => {
     if (selected !== null) return;
 
-    const visibleProjects = projects.slice(0, 2);
+    const visibleProjects = projects;
     const sources = Array.from(
       new Set(
         [1, 2]
@@ -600,7 +600,7 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
       />
 
       {homeRect &&
-        projects.slice(0, 2).map((project, index) => {
+        projects.map((project, index) => {
           const dimmed =
             (phase === "home" &&
               hovered !== null &&
@@ -785,23 +785,27 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
                 </span>
               </span>
 
-              <span className="overflow-hidden">
-                <span data-split-meta className="block">
-                  (C)
-                </span>
-              </span>
+              {activeProject.dev?.trim() && (
+                <>
+                  <span className="overflow-hidden">
+                    <span data-split-meta className="block">
+                      (C)
+                    </span>
+                  </span>
 
-              <span className="overflow-hidden">
-                <span data-split-meta className="block">
-                  Developer
-                </span>
-              </span>
+                  <span className="overflow-hidden">
+                    <span data-split-meta className="block">
+                      Developer
+                    </span>
+                  </span>
 
-              <span className="justify-self-end overflow-hidden whitespace-nowrap">
-                <span data-split-meta className="block">
-                  Jonas Nygaard
-                </span>
-              </span>
+                  <span className="justify-self-end overflow-hidden whitespace-nowrap">
+                    <span data-split-meta className="block">
+                      {activeProject.dev}
+                    </span>
+                  </span>
+                </>
+              )}
             </div>
           </div>
           <ProjectSplitCover

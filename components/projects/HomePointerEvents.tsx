@@ -101,7 +101,7 @@ export default function HomePointerEvents({
 
       const index = Number(hit.id.replace("cover-", ""));
 
-      if (index === 0 || index === 1) {
+      if (Number.isInteger(index) && index >= 0) {
         onClickImage(index);
       }
     };

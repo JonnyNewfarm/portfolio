@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 
 import HomePage from "../../page";
 
-import { PROJECTS } from "@/lib/projects";
+import { getProjects } from "@/sanity/getProjects";
 import { ProjectRouteProvider } from "@/components/projects/ProjectRouteContext";
 
 type Props = {
@@ -12,16 +12,21 @@ type Props = {
   }>;
 };
 
-export function generateStaticParams() {
-  return PROJECTS.map((project) => ({
+export const dynamicParams = true;
+
+export async function generateStaticParams() {
+  const projects = await getProjects();
+
+  return projects.map((project) => ({
     slug: project.slug,
   }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
+  const projects = await getProjects();
 
-  const project = PROJECTS.find((item) => item.slug === slug);
+  const project = projects.find((item) => item.slug === slug);
 
   if (!project) {
     return {};
@@ -35,8 +40,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProjectPage({ params }: Props) {
   const { slug } = await params;
+  const projects = await getProjects();
 
-  const project = PROJECTS.find((item) => item.slug === slug);
+  const project = projects.find((item) => item.slug === slug);
 
   if (!project) {
     notFound();
