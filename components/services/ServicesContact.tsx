@@ -10,8 +10,7 @@ gsap.registerPlugin(SplitText, ScrollTrigger);
 const EMAIL = "jonasnygaard96@gmail.com";
 
 const description =
-  "Have an idea, a project in mind, or a website that could be so much more? I design and develop thoughtful digital experiences, from custom websites to interactive details and animations.";
-
+  "Have a project in mind or something you’d like to explore? Whether you have a clear direction or just an idea, I’d love to hear about it. I’m open to new projects, creative collaborations and interesting opportunities.";
 export default function ServicesContact() {
   const textRef = useRef<HTMLParagraphElement>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);

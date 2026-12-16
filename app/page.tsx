@@ -1,6 +1,5 @@
 import BottomMeta from "@/components/BottomMeta";
 import HeroIntro from "@/components/HeroIntro";
-import PortraitCard from "@/components/PortraitCard";
 
 import SelectedWork from "@/components/projects/SelectedWork";
 import ResponsiveViewport from "@/components/projects/ResponsiveViewport";

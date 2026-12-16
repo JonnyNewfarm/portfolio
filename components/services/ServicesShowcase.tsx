@@ -24,8 +24,14 @@ const services = [
       "Custom websites built from the ground up. Responsive, performant and developed with modern technologies to create seamless digital experiences.",
   },
   {
+    id: "art-direction",
+    title: "Art direction",
+    description:
+      "Creative concepts shaped through imagery, color, typography and composition. A cohesive visual language that gives each project its own identity and character.",
+  },
+  {
     id: "motion-design",
-    title: "Animation",
+    title: "Motion design",
     description:
       "Motion brings digital experiences to life. From subtle interactions and creative transitions to expressive animations and immersive web experiences.",
   },
@@ -115,14 +121,14 @@ export default function ServicesShowcase() {
         className="
           flex
           flex-col
-          gap-[13vw]
+          gap-[11vw]
 
           text-[clamp(24px,7.2vw,34px)]
           font-medium
           leading-[1.05]
           tracking-[-0.035em]
 
-          md:gap-[6vw]
+          md:gap-[5vw]
           md:text-[2.15vw]
           md:leading-[1.08]
         "

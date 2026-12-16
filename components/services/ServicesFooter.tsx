@@ -105,13 +105,15 @@ export default function ServicesFooter() {
         font-sans
         text-[14px]
         font-bold
-        md:px-[3%]
-        md:pb-8
+
+        md:px-5
+        md:pb-5
         md:pt-8
         md:text-[clamp(12px,1.2vw,16px)]
       "
     >
       {/* MOBILE */}
+
       <div className="grid grid-cols-6 items-end gap-x-3 md:hidden">
         <div className="col-span-4 flex flex-col items-start gap-3">
           <button
@@ -141,6 +143,7 @@ export default function ServicesFooter() {
       </div>
 
       {/* DESKTOP */}
+
       <div className="hidden items-center justify-between gap-4 md:flex">
         <span>© 2026 Jonas Nygaard</span>
 

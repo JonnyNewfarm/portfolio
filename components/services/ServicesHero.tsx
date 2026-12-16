@@ -3,11 +3,11 @@
 import { motion, useReducedMotion } from "framer-motion";
 
 const ease = [0.16, 1, 0.3, 1] as const;
-
 const intro =
-  "I design and develop custom websites, creative portfolios and interactive digital experiences for brands and individuals. Combining thoughtful design, modern technology and motion, I create distinctive websites built around performance and usability.";
+  "I design and develop custom websites, creative portfolios and interactive experiences, combining thoughtful design, modern technology and motion with a focus on performance and usability.";
+
 const approach =
-  "My approach is rooted in simplicity and curiosity, exploring how typography, composition and interaction can work together to create meaningful and memorable digital experiences.";
+  "My approach is rooted in simplicity and curiosity. I explore how typography, composition and interaction can work together to bring an idea to life.";
 
 function RevealText({
   text,
