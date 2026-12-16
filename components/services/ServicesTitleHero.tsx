@@ -235,37 +235,81 @@ export default function ServicesTitleHero() {
         </h1>
       </div>
 
-      {/* SCROLL INTRO */}
+      {/* BOTTOM INFORMATION */}
 
       <div
         className="
           mt-auto
+          grid
           w-full
+          grid-cols-6
+          gap-x-3
           pt-16
+
           text-[16px]
           font-medium
           leading-[1.05]
           tracking-[-0.035em]
 
+          md:grid-cols-12
+          md:gap-x-5
           md:text-[clamp(18px,1.25vw,22px)]
         "
       >
-        {["A closer look", "at what I do"].map((line, index) => (
-          <div key={line} className="overflow-hidden">
-            <motion.span
-              initial={reducedMotion ? false : { y: "110%" }}
-              animate={{ y: "0%" }}
-              transition={{
-                duration: reducedMotion ? 0 : 0.9,
-                delay: reducedMotion ? 0 : 0.45 + index * 0.08,
-                ease: EASE,
-              }}
-              className="block"
-            >
-              {line}
-            </motion.span>
-          </div>
-        ))}
+        {/* SCROLL INTRO */}
+
+        <div
+          className="
+            col-start-1
+            col-span-6
+
+            md:col-span-4
+          "
+        >
+          {["A closer look", "at what I do"].map((line, index) => (
+            <div key={line} className="overflow-hidden">
+              <motion.span
+                initial={reducedMotion ? false : { y: "110%" }}
+                animate={{ y: "0%" }}
+                transition={{
+                  duration: reducedMotion ? 0 : 0.9,
+                  delay: reducedMotion ? 0 : 0.45 + index * 0.08,
+                  ease: EASE,
+                }}
+                className="block"
+              >
+                {line}
+              </motion.span>
+            </div>
+          ))}
+        </div>
+
+        {/* DESIGNER INFORMATION */}
+
+        <div
+          className="
+            hidden
+            overflow-hidden
+
+            md:col-start-5
+            md:col-span-5
+            md:block
+            md:self-end
+          "
+        >
+          <motion.span
+            initial={reducedMotion ? false : { y: "110%" }}
+            animate={{ y: "0%" }}
+            transition={{
+              duration: reducedMotion ? 0 : 0.9,
+              delay: reducedMotion ? 0 : 0.53,
+              ease: EASE,
+            }}
+            className="block"
+          >
+            Independent designer & dev
+          </motion.span>
+        </div>
       </div>
     </section>
   );
