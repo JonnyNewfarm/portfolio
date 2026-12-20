@@ -190,7 +190,7 @@ export default function ServicesTitleHero() {
                 >
                   {isDesktop && (
                     <video
-                      src="/port-1.mp4"
+                      src="/portfolio-vid-small.mp4"
                       autoPlay={!reducedMotion}
                       muted
                       loop
