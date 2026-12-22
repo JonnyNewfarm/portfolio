@@ -113,7 +113,11 @@ export default function SplitProjectCursor({
 
     const findMode = (x: number, y: number): CursorMode => {
       const hit = document.elementFromPoint(x, y);
-      if (hit?.closest("a,button,input,textarea,select,[role='button']")) {
+      if (
+        hit?.closest(
+          "a,button,input,textarea,select,[role='button'],[data-project-info-panel]",
+        )
+      ) {
         return "square";
       }
       const inside = (element: HTMLElement | null) => {

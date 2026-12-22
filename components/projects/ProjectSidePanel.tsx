@@ -15,7 +15,6 @@ export default function ProjectSidePanel({
   const content = useRef<HTMLDivElement>(null);
   const sources = project.images.slice(1).filter(Boolean);
   const infinite = sources.length > 0;
-  const titleId = `split-project-title-${project.slug}`;
 
   useLayoutEffect(() => {
     const wrapper = scroll.current;
@@ -40,7 +39,6 @@ export default function ProjectSidePanel({
     if (!wrapper || !inner) return;
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-
     const lerp = 0.1;
 
     const lenis = new Lenis({
@@ -61,6 +59,14 @@ export default function ProjectSidePanel({
     });
 
     const onWheel = (event: WheelEvent) => {
+      // Keep the optional information panel independently scrollable.
+      if (
+        event.target instanceof Element &&
+        event.target.closest("[data-project-info-panel]")
+      ) {
+        return;
+      }
+
       if (event.target instanceof Node && wrapper.contains(event.target))
         return;
 
@@ -102,7 +108,11 @@ export default function ProjectSidePanel({
       ref={panelRef}
       data-project-split-panel
       data-lenis-prevent
-      className="fixed inset-y-0 right-0 w-[59%] overflow-hidden"
+      className="
+        fixed inset-x-4 top-20 bottom-[5.5rem] overflow-hidden
+        md:inset-x-0 md:mx-auto md:top-[8svh] md:bottom-[8svh]
+        md:w-[min(70vw,126svh)]
+      "
       style={{
         zIndex: 10004,
         opacity: 0,
@@ -143,7 +153,7 @@ export default function ProjectSidePanel({
               }
             >
               <div
-                className="flow-root w-full px-5 pt-5"
+                className="flow-root w-full"
                 style={
                   infinite
                     ? {
@@ -152,33 +162,28 @@ export default function ProjectSidePanel({
                     : undefined
                 }
               >
-                {cycle === 0 && (
-                  <h2 id={titleId} className="sr-only">
-                    {project.title}
-                  </h2>
-                )}
-
-                <div className="flex w-full flex-col gap-5">
-                  {sources.map((src, index) => (
-                    <div key={`${src}-${index}`} className="w-full shrink-0">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        data-split-gallery-image={index}
-                        src={src}
-                        alt={
-                          cycle === 0
-                            ? `${project.title} — project image ${index + 2}`
-                            : ""
-                        }
-                        loading={index < 2 ? "eager" : "lazy"}
-                        decoding="async"
-                        draggable={false}
-                        className="block h-auto w-full select-none"
-                        style={{ aspectRatio: "auto 3 / 2" }}
-                      />
-                    </div>
-                  ))}
-                </div>
+                {sources.map((src, index) => (
+                  <div
+                    key={`${src}-${index}`}
+                    className="flex w-full shrink-0 items-center justify-center overflow-hidden pb-5"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      data-split-gallery-image={index}
+                      src={src}
+                      alt={
+                        cycle === 0
+                          ? `${project.title} — project image ${index + 2}`
+                          : ""
+                      }
+                      loading={index < 2 ? "eager" : "lazy"}
+                      decoding="async"
+                      draggable={false}
+                      className="block h-auto w-full select-none"
+                      style={{ aspectRatio: "auto 3 / 2" }}
+                    />
+                  </div>
+                ))}
               </div>
             </div>
           ))}

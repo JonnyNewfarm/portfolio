@@ -67,6 +67,7 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
   const [selected, setSelected] = useState<number | null>(initialSelected);
   const [phase, setPhase] = useState<Phase>(directProject ? "open" : "home");
   const [hovered, setHovered] = useState<string | null>(null);
+  const [infoOpen, setInfoOpen] = useState(false);
   const phaseRef = useRef<Phase>(directProject ? "open" : "home");
   const selectedRef = useRef<number | null>(initialSelected);
   const hoveredRef = useRef<string | null>(null);
@@ -84,6 +85,8 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
   const firstTarget = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
+  const infoPanelRef = useRef<HTMLDivElement>(null);
+  const infoPointerType = useRef("");
   const backdropRef = useRef<HTMLDivElement>(null);
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -149,6 +152,7 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
           ? document.activeElement
           : null;
       closing.current = false;
+      setInfoOpen(false);
       pendingIndex.current = null;
       onHover(null);
       selectedRef.current = index;
@@ -201,6 +205,7 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
           pendingIndex.current = null;
           selectedRef.current = null;
           closing.current = false;
+          setInfoOpen(false);
           setSelected(null);
           updatePhase("home");
           if (
@@ -402,15 +407,10 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
         );
       });
     const controls = controlsRef.current;
-    const textSplits: SplitText[] = [];
 
     if (controls) {
       const meta = Array.from(
         controls.querySelectorAll<HTMLElement>("[data-split-meta]"),
-      );
-
-      const description = controls.querySelector<HTMLElement>(
-        "[data-split-description]",
       );
 
       tl.set(controls, { autoAlpha: 1 }, t(0.19));
@@ -431,43 +431,61 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
         },
         t(0.19),
       );
-
-      // DESCRIPTION — LINE BY LINE
-
-      if (description) {
-        const split = SplitText.create(description, {
-          type: "lines",
-          mask: "lines",
-        });
-
-        textSplits.push(split);
-
-        gsap.set(split.lines, {
-          yPercent: 110,
-        });
-
-        tl.to(
-          split.lines,
-          {
-            yPercent: 0,
-            duration: t(0.9),
-            stagger: t(0.075),
-            ease: "power3.out",
-          },
-          t(0.32),
-        );
-
-        tl.call(() => split.revert());
-      }
     }
     tl.play();
 
     return () => {
       if (timelineRef.current === tl) tl.kill();
-
-      textSplits.forEach((split) => split.revert());
     };
   }, [selected, updatePhase]);
+
+  // Project information is now revealed on demand.
+  useLayoutEffect(() => {
+    if (!infoOpen) return;
+
+    const panel = infoPanelRef.current;
+    if (!panel) return;
+    const description = panel.querySelector<HTMLElement>(
+      "[data-split-description]",
+    );
+
+    if (reducedMotion()) {
+      gsap.set(panel, { autoAlpha: 1, y: 0 });
+      return;
+    }
+
+    const tl = gsap.timeline();
+    tl.fromTo(
+      panel,
+      { autoAlpha: 0, y: 8 },
+      { autoAlpha: 1, y: 0, duration: 0.32, ease: "power2.out" },
+      0,
+    );
+
+    const split = description
+      ? SplitText.create(description, { type: "lines", mask: "lines" })
+      : null;
+
+    if (split) {
+      gsap.set(split.lines, { yPercent: 110 });
+      tl.to(
+        split.lines,
+        {
+          yPercent: 0,
+          duration: 0.9,
+          stagger: 0.075,
+          ease: "power3.out",
+        },
+        0.08,
+      );
+      tl.call(() => split.revert());
+    }
+
+    return () => {
+      tl.kill();
+      split?.revert();
+    };
+  }, [infoOpen, selected]);
 
   useLayoutEffect(() => {
     return () => {
@@ -666,6 +684,14 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
         ref={backdropRef}
         data-lenis-prevent
         aria-hidden="true"
+        onClick={() => {
+          if (
+            selectedRef.current !== null &&
+            !window.matchMedia("(hover: hover) and (pointer: fine)").matches
+          ) {
+            closeImage();
+          }
+        }}
         className={`fixed inset-0 invisible opacity-0 ${selected === null ? "pointer-events-none" : "pointer-events-auto"}`}
         style={{
           zIndex: 10000,
@@ -716,97 +742,131 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
           <div
             ref={controlsRef}
             data-lenis-prevent
-            className="
-    fixed left-0 top-0 z-[10005]
-    w-[41%] pl-5 pr-0 py-5
-  "
+            className="pointer-events-none fixed inset-0 z-[10005]"
             style={{
               color: "var(--foreground)",
               opacity: 0,
               visibility: "hidden",
             }}
           >
-            {/* PROJECT DESCRIPTION */}
-            {activeProject.description && (
-              <div className=" w-[90%]">
-                <p
-                  data-split-description
-                  className="
-        text-[clamp(14px,1.1vw,18px)]
-        font-normal leading-[1.4]
-        tracking-[-0.015em]
-      "
-                >
-                  {activeProject.description}
-                </p>
-              </div>
-            )}
-            {/* PROJECT INFO */}
+            {/* FIXED PROJECT METADATA */}
             <div
               className="
-      grid grid-cols-3 items-center gap-y-3
-      text-[clamp(16px,1vw,23px)]
-      font-semibold mt-10 leading-none tracking-[-0.015em]
-    "
+                absolute bottom-5 left-5
+                flex max-w-[calc(100%_-_160px)] flex-wrap items-baseline md:max-w-[68%]
+                gap-x-5 gap-y-1.5
+                text-[clamp(12px,0.9vw,18px)]
+                font-medium leading-none tracking-[-0.015em]
+                md:gap-x-7
+              "
             >
               <span className="overflow-hidden">
-                <span data-split-meta className="block">
-                  (A)
-                </span>
-              </span>
-
-              <span className="overflow-hidden">
-                <span data-split-meta className="block">
-                  Year
-                </span>
-              </span>
-
-              <span className="justify-self-end overflow-hidden">
                 <span data-split-meta className="block">
                   {activeProject.year}
                 </span>
               </span>
-
               <span className="overflow-hidden">
                 <span data-split-meta className="block">
-                  (B)
+                  Design: Jonas Nygaard
                 </span>
               </span>
-
-              <span className="overflow-hidden">
-                <span data-split-meta className="block">
-                  Designer
-                </span>
-              </span>
-
-              <span className="justify-self-end overflow-hidden whitespace-nowrap">
-                <span data-split-meta className="block">
-                  Jonas Nygaard
-                </span>
-              </span>
-
               {activeProject.dev?.trim() && (
-                <>
-                  <span className="overflow-hidden">
-                    <span data-split-meta className="block">
-                      (C)
-                    </span>
+                <span className="overflow-hidden">
+                  <span data-split-meta className="block">
+                    Development: {activeProject.dev}
                   </span>
-
-                  <span className="overflow-hidden">
-                    <span data-split-meta className="block">
-                      Developer
-                    </span>
-                  </span>
-
-                  <span className="justify-self-end overflow-hidden whitespace-nowrap">
-                    <span data-split-meta className="block">
-                      {activeProject.dev}
-                    </span>
-                  </span>
-                </>
+                </span>
               )}
             </div>
+
+            {/* PROJECT INFORMATION — HOVER / TOUCH / KEYBOARD */}
+            {activeProject.description && (
+              <div
+                className="pointer-events-auto absolute bottom-5 right-5"
+                onPointerEnter={(event) => {
+                  if (phase === "open" && event.pointerType !== "touch") {
+                    setInfoOpen(true);
+                  }
+                }}
+                onPointerLeave={(event) => {
+                  if (event.pointerType !== "touch") {
+                    setInfoOpen(false);
+                  }
+                }}
+              >
+                <button
+                  type="button"
+                  aria-expanded={infoOpen}
+                  aria-controls={`project-info-${activeProject.slug}`}
+                  disabled={phase !== "open"}
+                  onPointerDown={(event) => {
+                    infoPointerType.current = event.pointerType;
+                  }}
+                  onClick={(event) => {
+                    if (
+                      event.detail === 0 ||
+                      infoPointerType.current === "touch"
+                    ) {
+                      setInfoOpen((open) => !open);
+                    } else {
+                      setInfoOpen(true);
+                    }
+                  }}
+                  className="
+                    group block overflow-hidden whitespace-nowrap
+                    text-[clamp(13px,1.05vw,19px)] font-semibold leading-none
+                    tracking-[-0.015em]
+                    transition-opacity hover:opacity-60
+                    focus-visible:outline focus-visible:outline-offset-4
+                  "
+                >
+                  <span
+                    data-split-meta
+                    className="inline-flex items-center gap-2"
+                  >
+                    Project info
+                    <span aria-hidden="true" className="font-normal">
+                      {infoOpen ? "−" : "+"}
+                    </span>
+                  </span>
+                </button>
+
+                {infoOpen && (
+                  <div
+                    data-project-info-panel
+                    data-lenis-prevent
+                    className="
+                      absolute bottom-full right-0
+                      w-[min(420px,calc(100vw_-_2.5rem))]
+                      pb-5
+                    "
+                  >
+                    <div
+                      ref={infoPanelRef}
+                      id={`project-info-${activeProject.slug}`}
+                      data-lenis-prevent
+                      className="
+                        max-h-[min(65svh,480px)]
+                        overflow-y-auto overscroll-contain
+                        bg-[#111111] border border-white/10 p-5
+                        text-[#ece9e4]
+                      "
+                      style={{ opacity: 0, visibility: "hidden" }}
+                    >
+                      <p
+                        data-split-description
+                        className="
+                          text-[clamp(14px,1.1vw,18px)]
+                          font-normal leading-[1.4] tracking-[-0.015em]
+                        "
+                      >
+                        {activeProject.description}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
           <ProjectSplitCover
             key={`cover-${activeProject.slug}`}
