@@ -1,12 +1,10 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 type Theme = "light" | "dark";
-type NavRoute = "/" | "/services";
 
 const LINKEDIN_URL = "https://www.linkedin.com/in/jonas-nygaard-0aa767366";
 const GITHUB_URL = "https://github.com/JonnyNewfarm";
@@ -25,57 +23,12 @@ function IntroText({ children }: { children: ReactNode }) {
   );
 }
 
-function NavigationDot() {
-  const reducedMotion = useReducedMotion();
-
-  return (
-    <motion.span
-      layoutId="navbar-active-dot"
-      aria-hidden="true"
-      initial={false}
-      transition={
-        reducedMotion
-          ? { duration: 0 }
-          : {
-              type: "spring",
-              stiffness: 450,
-              damping: 35,
-              mass: 0.8,
-            }
-      }
-      className="
-        pointer-events-none
-        absolute
-        -left-[0.7em]
-        inset-y-0
-        my-auto
-        h-[0.25em]
-        w-[0.25em]
-        rounded-full
-        bg-current
-      "
-    />
-  );
-}
-
 export default function Navbar() {
   const pathname = usePathname();
 
   const isHome = pathname === "/";
-
   const isServices =
     pathname === "/services" || pathname.startsWith("/services/");
-
-  const activeRoute: NavRoute | null = isHome
-    ? "/"
-    : isServices
-      ? "/services"
-      : null;
-
-  const [hoveredRoute, setHoveredRoute] = useState<NavRoute | null>(null);
-  const [focusedRoute, setFocusedRoute] = useState<NavRoute | null>(null);
-
-  const indicatorRoute = hoveredRoute ?? focusedRoute ?? activeRoute;
 
   const [theme, setTheme] = useState<Theme | null>(null);
   const [copied, setCopied] = useState(false);
@@ -146,7 +99,13 @@ export default function Navbar() {
 
   const linkClass = "w-fit transition-opacity duration-300 hover:opacity-50";
 
-  const navLinkClass = "relative w-fit whitespace-nowrap";
+  const navLinkClass = (active: boolean) => `
+    w-fit whitespace-nowrap
+    transition-opacity duration-300
+    hover:opacity-100
+    focus-visible:opacity-100
+    ${active ? "font-[550] opacity-100" : "font-[550] opacity-60"}
+  `;
 
   return (
     <header
@@ -169,7 +128,7 @@ export default function Navbar() {
           gap-x-3
           whitespace-nowrap
 
-          font-semibold
+          font-[550]
           text-[clamp(11px,3.5vw,14px)]
           leading-[1.2]
           tracking-[-0.025em]
@@ -231,7 +190,7 @@ export default function Navbar() {
             gap-x-3
             md:flex
             lg:col-start-7
-            lg:col-span-3
+            lg:col-span-2
             lg:row-start-1
             lg:flex-col
             lg:gap-0
@@ -275,9 +234,10 @@ export default function Navbar() {
             row-start-1
             flex
             items-start
-            lg:col-start-10
+            lg:col-start-9
             lg:col-span-2
             lg:row-start-1
+            lg:ml-[4vw]
           "
         >
           <IntroText>
@@ -286,6 +246,7 @@ export default function Navbar() {
               onClick={() => changeTheme("light")}
               aria-pressed={theme === null ? undefined : theme === "light"}
               className="
+                mr-[0.28em]
                 cursor-pointer
                 opacity-35
                 transition-opacity
@@ -295,10 +256,8 @@ export default function Navbar() {
                 [html[data-theme=light]_&]:hover:opacity-100
               "
             >
-              Light
+              Light<span aria-hidden="true">,</span>
             </button>
-
-            <span className="px-1 opacity-50">/</span>
 
             <button
               type="button"
@@ -322,43 +281,34 @@ export default function Navbar() {
         {/* NAVIGATION */}
 
         <div
-          onMouseLeave={() => setHoveredRoute(null)}
           className="
-    col-start-6
-    row-start-1
-    flex
-    flex-col
-    items-start
-    justify-self-end
-    gap-0
+            col-start-6
+            row-start-1
+            flex
+            flex-row
+            items-start
+            justify-self-end
+            gap-x-[0.28em]
 
-    lg:col-start-12
-    lg:row-start-1
-  "
+            lg:col-start-12
+            lg:row-start-1
+          "
         >
           <Link
             href="/"
             aria-current={isHome ? "page" : undefined}
-            onMouseEnter={() => setHoveredRoute("/")}
-            onFocus={() => setFocusedRoute("/")}
-            onBlur={() => setFocusedRoute(null)}
-            className={`${navLinkClass} hidden md:block`}
+            className={`${navLinkClass(isHome)} hidden md:block`}
           >
-            {indicatorRoute === "/" && <NavigationDot />}
-
-            <IntroText>Home</IntroText>
+            <IntroText>
+              Index<span aria-hidden="true">,</span>
+            </IntroText>
           </Link>
 
           <Link
             href="/services"
             aria-current={isServices ? "page" : undefined}
-            onMouseEnter={() => setHoveredRoute("/services")}
-            onFocus={() => setFocusedRoute("/services")}
-            onBlur={() => setFocusedRoute(null)}
-            className={navLinkClass}
+            className={navLinkClass(isServices)}
           >
-            {indicatorRoute === "/services" && <NavigationDot />}
-
             <IntroText>Services</IntroText>
           </Link>
         </div>

@@ -63,6 +63,8 @@ export default function BottomMeta() {
           className="
             col-start-10
             col-span-3
+            lg:col-start-9
+            lg:ml-[4vw]
             flex
             flex-col
             items-start
@@ -70,7 +72,7 @@ export default function BottomMeta() {
             font-semibold
             text-[clamp(11px,3.5vw,14px)]
             lg:text-[clamp(16px,1.25vw,22px)]
-            leading-[0.96]
+            leading-[1.1]
             tracking-[-0.035em]
           "
         >

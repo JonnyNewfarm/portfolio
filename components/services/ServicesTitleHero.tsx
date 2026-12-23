@@ -149,7 +149,7 @@ export default function ServicesTitleHero() {
             <span
               className="
                 flex
-                w-full
+                -ml-[0.05em]
                 items-center
                 gap-[0.8cqw]
                 whitespace-nowrap

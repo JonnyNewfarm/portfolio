@@ -588,6 +588,7 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
     absolute
     -left-[7px]
     top-[calc(71%_-_108px)]
+    md:top-[calc(71%_-_125px)]
     -translate-y-full
     whitespace-nowrap
     text-[clamp(14px,1.3vw,22px)]

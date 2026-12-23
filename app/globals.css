@@ -7,7 +7,7 @@
 
 :root {
  --background: #fdfdfd;
---foreground: #0c0c0c;
+--foreground: #090909;
   --split-bg: var(--background);
   --split-fg: var(--foreground);
 }

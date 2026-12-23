@@ -88,15 +88,21 @@ export default function ImageCard({
   };
 
   const mobile = size.width < 430;
-  const homeX = mobile ? -1.25 + index * 2.2 : config.x;
+  const desktopScale = size.width >= 768 ? 1.15 : 1;
+  const extraWidth = CARD_WIDTH * (desktopScale - 1);
+
+  // Grow each card toward the right, preserving the first card's left edge
+  // and the original spacing between adjacent cards.
+  const homeX = mobile
+    ? -1.25 + index * 2.2
+    : config.x + extraWidth * (index + 0.5);
   const restYaw = 0;
   const image = texture.image as
     { width?: number; height?: number } | undefined;
   const aspect =
     image?.width && image?.height ? image.width / image.height : 2 / 3;
-  const width = mobile ? 3.45 : CARD_WIDTH;
-  const height = width / aspect;
-
+  const width = mobile ? 3.45 : CARD_WIDTH * desktopScale;
+  const height = size.width >= 768 ? width / 0.8 : width / aspect;
   const uniforms = useMemo(
     () => ({
       uTime: { value: 0 },
@@ -468,7 +474,12 @@ export default function ImageCard({
         </mesh>
       </group>
       <mesh ref={idleHit} position={[homeX, config.y, config.z + 1.4]}>
-        <planeGeometry args={[mobile ? 2.05 : 2.4, mobile ? 2.15 : 2.8]} />
+        <planeGeometry
+          args={[
+            mobile ? 2.05 : 2.4 * desktopScale,
+            mobile ? 2.15 : 2.8 * desktopScale,
+          ]}
+        />
         <meshBasicMaterial
           transparent
           opacity={0}
