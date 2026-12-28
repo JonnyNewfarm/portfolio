@@ -99,13 +99,17 @@ export default function Navbar() {
 
   const linkClass = "w-fit transition-opacity duration-300 hover:opacity-50";
 
-  const navLinkClass = (active: boolean) => `
-    w-fit whitespace-nowrap
-    transition-opacity duration-300
-    hover:opacity-100
-    focus-visible:opacity-100
-    ${active ? "font-[550] opacity-100" : "font-[550] opacity-60"}
-  `;
+  const navLinkClass = "group w-fit whitespace-nowrap";
+
+  const navTextClass = (active: boolean) =>
+    `
+      transition-opacity duration-300
+      ${
+        active
+          ? "font-[650] opacity-100"
+          : "font-[550] opacity-50 group-hover:opacity-100 group-focus-visible:opacity-100"
+      }
+    `;
 
   return (
     <header
@@ -297,19 +301,23 @@ export default function Navbar() {
           <Link
             href="/"
             aria-current={isHome ? "page" : undefined}
-            className={`${navLinkClass(isHome)} hidden md:block`}
+            className={`${navLinkClass} hidden md:block`}
           >
             <IntroText>
-              Index<span aria-hidden="true">,</span>
+              <span className={navTextClass(isHome)}>
+                Index<span aria-hidden="true">,</span>
+              </span>
             </IntroText>
           </Link>
 
           <Link
             href="/services"
             aria-current={isServices ? "page" : undefined}
-            className={navLinkClass(isServices)}
+            className={navLinkClass}
           >
-            <IntroText>Services</IntroText>
+            <IntroText>
+              <span className={navTextClass(isServices)}>Services</span>
+            </IntroText>
           </Link>
         </div>
       </nav>

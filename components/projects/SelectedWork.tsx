@@ -696,7 +696,7 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
         className={`fixed inset-0 invisible opacity-0 ${selected === null ? "pointer-events-none" : "pointer-events-auto"}`}
         style={{
           zIndex: 10000,
-          backgroundColor: "rgba(0, 0, 0, 0.96)",
+          backgroundColor: "rgba(0, 0, 0, 0.97)",
           backdropFilter: "blur(12px)",
           WebkitBackdropFilter: "blur(12px)",
         }}
