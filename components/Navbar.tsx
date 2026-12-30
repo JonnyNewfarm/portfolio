@@ -25,10 +25,11 @@ function IntroText({ children }: { children: ReactNode }) {
 
 export default function Navbar() {
   const pathname = usePathname();
+  const currentPath = (pathname ?? "/").replace(/\/+$/, "") || "/";
 
-  const isHome = pathname === "/";
+  const isHome = currentPath === "/";
   const isServices =
-    pathname === "/services" || pathname.startsWith("/services/");
+    currentPath === "/services" || currentPath.startsWith("/services/");
 
   const [theme, setTheme] = useState<Theme | null>(null);
   const [copied, setCopied] = useState(false);
@@ -99,17 +100,16 @@ export default function Navbar() {
 
   const linkClass = "w-fit transition-opacity duration-300 hover:opacity-50";
 
-  const navLinkClass = "group w-fit whitespace-nowrap";
-
-  const navTextClass = (active: boolean) =>
-    `
-      transition-opacity duration-300
-      ${
-        active
-          ? "font-[650] opacity-100"
-          : "font-[550] opacity-50 group-hover:opacity-100 group-focus-visible:opacity-100"
-      }
-    `;
+  const navLinkClass = `
+    w-fit whitespace-nowrap
+    font-[550]
+    opacity-50
+    transition-opacity duration-300
+    hover:opacity-100
+    focus-visible:opacity-100
+    aria-[current=page]:font-[650]
+    aria-[current=page]:opacity-100
+  `;
 
   return (
     <header
@@ -304,9 +304,7 @@ export default function Navbar() {
             className={`${navLinkClass} hidden md:block`}
           >
             <IntroText>
-              <span className={navTextClass(isHome)}>
-                Index<span aria-hidden="true">,</span>
-              </span>
+              Index<span aria-hidden="true">,</span>
             </IntroText>
           </Link>
 
@@ -315,9 +313,7 @@ export default function Navbar() {
             aria-current={isServices ? "page" : undefined}
             className={navLinkClass}
           >
-            <IntroText>
-              <span className={navTextClass(isServices)}>Services</span>
-            </IntroText>
+            <IntroText>Services</IntroText>
           </Link>
         </div>
       </nav>

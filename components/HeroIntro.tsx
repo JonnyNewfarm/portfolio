@@ -69,7 +69,7 @@ export default function HeroIntro() {
       >
         <Image
           data-intro-portrait
-          src="/portrait.jpg"
+          src="/portrait-2.jpg"
           alt="Portrait of Jonas Nygaard"
           fill
           priority

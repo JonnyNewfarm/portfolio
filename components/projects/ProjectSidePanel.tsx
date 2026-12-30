@@ -6,6 +6,46 @@ import Lenis from "lenis";
 import type { Project } from "@/sanity/getProjects";
 import ProjectGalleryBend from "./ProjectGalleryBend";
 
+const FALLBACK_ASPECT_RATIO = 3 / 2;
+
+// Reserve the same image height before and after the image loads.
+// Sanity CDN asset URLs normally contain the original pixel dimensions.
+function getGalleryAspectRatio(src: string): number {
+  try {
+    const url = new URL(src, "https://example.invalid");
+    const requestedWidth = Number(url.searchParams.get("w"));
+    const requestedHeight = Number(url.searchParams.get("h"));
+    const fit = url.searchParams.get("fit");
+
+    // Explicit output dimensions for cropped/resized image URLs.
+    if (
+      requestedWidth > 0 &&
+      requestedHeight > 0 &&
+      !["clip", "max", "min"].includes(fit ?? "")
+    ) {
+      return requestedWidth / requestedHeight;
+    }
+
+    // An explicit Sanity crop rectangle takes precedence over the asset.
+    const rect = url.searchParams.get("rect")?.split(",").map(Number);
+    if (rect?.length === 4 && rect[2] > 0 && rect[3] > 0) {
+      return rect[2] / rect[3];
+    }
+
+    const dimensions = url.pathname.match(/-(\d+)x(\d+)(?:\.[^/]+)?$/);
+    if (dimensions) {
+      const width = Number(dimensions[1]);
+      const height = Number(dimensions[2]);
+
+      if (width > 0 && height > 0) return width / height;
+    }
+  } catch {
+    // A non-Sanity URL can still use a stable fallback slot.
+  }
+
+  return FALLBACK_ASPECT_RATIO;
+}
+
 export default function ProjectSidePanel({
   project,
   panelRef,
@@ -22,6 +62,7 @@ export default function ProjectSidePanel({
 
   const sources = project.images.slice(1).filter(Boolean);
   const infinite = sources.length > 0;
+  const aspectRatios = sources.map(getGalleryAspectRatio);
 
   useLayoutEffect(() => {
     const wrapper = scroll.current;
@@ -117,6 +158,21 @@ export default function ProjectSidePanel({
     };
   }, [infinite]);
 
+  // Warm the decoded images while the existing opening animation runs.
+  // Never wait for all images before opening the project.
+  useEffect(() => {
+    const inner = content.current;
+    if (!inner) return;
+
+    inner
+      .querySelectorAll<HTMLImageElement>("[data-gallery-original] img")
+      .forEach((image) => {
+        if (typeof image.decode === "function") {
+          void image.decode().catch(() => {});
+        }
+      });
+  }, [project.slug]);
+
   return (
     <aside
       ref={panelRef}
@@ -167,6 +223,7 @@ export default function ProjectSidePanel({
             <div
               key={cycle}
               aria-hidden={cycle === 1 ? true : undefined}
+              data-gallery-original={cycle === 0 ? "" : undefined}
               style={
                 cycle === 1
                   ? {
@@ -202,6 +259,7 @@ export default function ProjectSidePanel({
                         data-split-gallery-image={index}
                         data-bend-status={bend ? "pending" : undefined}
                         className="relative w-full"
+                        style={{ aspectRatio: aspectRatios[index] }}
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
@@ -212,16 +270,35 @@ export default function ProjectSidePanel({
                               ? `${project.title} — project image ${index + 2}`
                               : ""
                           }
-                          loading={
-                            index < 2 || index >= sources.length - 2
-                              ? "eager"
-                              : "lazy"
+                          loading="eager"
+                          fetchPriority={
+                            cycle === 0 && index === 0 ? "high" : undefined
                           }
-                          fetchPriority={index === 0 ? "high" : undefined}
                           decoding="async"
                           draggable={false}
-                          className="block h-auto w-full select-none"
-                          style={{ aspectRatio: "auto 3 / 2" }}
+                          className="absolute inset-0 block h-full w-full select-none object-contain"
+                          onLoad={(event) => {
+                            const node = event.currentTarget;
+
+                            // A guessed ratio must not stretch the WebGL texture.
+                            // Keep the DOM image if its real ratio differs.
+                            if (
+                              bend &&
+                              node.naturalWidth > 0 &&
+                              node.naturalHeight > 0 &&
+                              Math.abs(
+                                node.naturalWidth /
+                                  node.naturalHeight /
+                                  aspectRatios[index] -
+                                  1,
+                              ) > 0.02
+                            ) {
+                              if (node.parentElement) {
+                                node.parentElement.dataset.bendStatus =
+                                  "fallback";
+                              }
+                            }
+                          }}
                           onError={(event) => {
                             // If an image host refuses CORS, retry as an ordinary
                             // DOM image instead of leaving an empty first slide.
