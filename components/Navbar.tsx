@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -25,11 +25,29 @@ function IntroText({ children }: { children: ReactNode }) {
 
 export default function Navbar() {
   const pathname = usePathname();
-  const currentPath = (pathname ?? "/").replace(/\/+$/, "") || "/";
+  const [browserPath, setBrowserPath] = useState<string | null>(null);
 
-  const isHome = currentPath === "/";
+  // Use the visible URL after hydration, including production rewrites.
+  // Sync before paint and whenever Next.js changes route.
+  useLayoutEffect(() => {
+    const syncPath = () => {
+      setBrowserPath(window.location.pathname);
+    };
+
+    syncPath();
+    window.addEventListener("popstate", syncPath);
+
+    return () => window.removeEventListener("popstate", syncPath);
+  }, [pathname]);
+
+  const currentPath =
+    (browserPath ?? pathname ?? "/").replace(/\/+$/, "") || "/";
+
   const isServices =
     currentPath === "/services" || currentPath.startsWith("/services/");
+
+  // Index represents the portfolio and all of its project routes.
+  const isHome = !isServices;
 
   const [theme, setTheme] = useState<Theme | null>(null);
   const [copied, setCopied] = useState(false);
@@ -61,7 +79,6 @@ export default function Navbar() {
   const changeTheme = (nextTheme: Theme) => {
     document.documentElement.dataset.theme = nextTheme;
     localStorage.setItem("theme", nextTheme);
-
     setTheme(nextTheme);
   };
 
@@ -102,8 +119,7 @@ export default function Navbar() {
 
   const navLinkClass = `
     w-fit whitespace-nowrap
-    font-[550]
-    opacity-50
+    font-[550] opacity-50
     transition-opacity duration-300
     hover:opacity-100
     focus-visible:opacity-100
