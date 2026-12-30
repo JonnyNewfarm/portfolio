@@ -37,10 +37,13 @@ const TITLE_DELAYS = [100, 210, 35, 0, 155, 65, 115, 240];
 
 // Same reveal timing and curves as the previous WebGL gallery.
 const GALLERY_START = 0.24;
+const DETAIL_TITLE_DELAY = 0.25;
+const DETAIL_META_DELAY = 0.3;
 const GALLERY_DURATION = 0.72;
 const IMAGE_FADE_STAGGER = 0.14;
 const IMAGE_FADE_DURATION = 0.58;
 const IMAGE_START_SCALE = 0.9;
+const MAX_BEND_WAIT_MS = 650;
 const imageFadeEase = (p: number) => p * p * (3 - 2 * p);
 
 type Phase = "home" | "opening" | "open" | "closing";
@@ -93,19 +96,29 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
 
   const { ref: homeAnchor, rect: homeRect } = useHomeAnchor();
 
-  // Warm only the first two gallery images per visible project in the
-  // browser cache, without creating any Three.js textures for the gallery.
+  // Warm the opening images with the same CORS mode as the WebGL image.
+  // Keep the other preload requests staggered to avoid competing with home.
   useEffect(() => {
     if (selected !== null) return;
 
-    const visibleProjects = projects;
+    const galleries = projects.map((project) =>
+      project.images.slice(1).filter(Boolean),
+    );
+
+    const firstSources = new Set(
+      galleries.map((images) => images[0]).filter(Boolean),
+    );
+
     const sources = Array.from(
       new Set(
-        [1, 2]
-          .flatMap((index) => visibleProjects.map((p) => p.images[index]))
-          .filter(Boolean),
+        [
+          ...galleries.map((images) => images[0]),
+          ...galleries.map((images) => images[1]),
+          ...galleries.map((images) => images.at(-1)),
+        ].filter((src): src is string => Boolean(src)),
       ),
     );
+
     const images: HTMLImageElement[] = [];
     let index = 0;
     let timer: number | undefined;
@@ -113,10 +126,16 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
     const preloadNext = () => {
       if (phaseRef.current !== "home" || index >= sources.length) return;
 
+      const src = sources[index++];
       const image = new window.Image();
+
+      if (firstSources.has(src)) {
+        image.crossOrigin = "anonymous";
+      }
+
       image.decoding = "async";
       image.fetchPriority = "low";
-      image.src = sources[index++];
+      image.src = src;
       images.push(image);
 
       if (index < sources.length) {
@@ -352,18 +371,6 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
         },
         0,
       );
-    if (titleLetters?.length)
-      tl.to(
-        titleLetters,
-        {
-          yPercent: 0,
-          duration: t(1.1),
-          ease: TITLE_EASE,
-          stagger: (index: number) =>
-            t(TITLE_DELAYS[index % TITLE_DELAYS.length] / 1000),
-        },
-        t(0.14),
-      );
     if (panel)
       tl.to(
         panel,
@@ -374,38 +381,23 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
         },
         t(PANEL_DELAY),
       );
-    // Reveal DOM images with the original smoothstep fade and cubic scale.
-    // Both copies of a gallery image use the same stagger for infinite scroll.
-    panel
-      ?.querySelectorAll<HTMLElement>("[data-split-gallery-image]")
-      .forEach((image) => {
-        const index = Number(image.dataset.splitGalleryImage);
-        const start = t(
-          GALLERY_START +
-            GALLERY_DURATION * Math.min(index, 3) * IMAGE_FADE_STAGGER,
-        );
-        const duration = t(GALLERY_DURATION * IMAGE_FADE_DURATION);
-        tl.to(
-          image,
-          {
-            opacity: 1,
-            duration,
-            ease: imageFadeEase,
-            clearProps: "opacity",
-          },
-          start,
-        );
-        tl.to(
-          image,
-          {
-            scale: 1,
-            duration,
-            ease: "power2.out",
-            clearProps: "transform",
-          },
-          start,
-        );
-      });
+    // Schedule detail text relative to the actual gallery reveal.
+    // While the first texture is pending, park the text timeline beyond
+    // the bounded wait so the parent timeline remains active.
+    const detailText = gsap.timeline();
+
+    if (titleLetters?.length)
+      detailText.to(
+        titleLetters,
+        {
+          yPercent: 0,
+          duration: t(1.1),
+          ease: TITLE_EASE,
+          stagger: (index: number) =>
+            t(TITLE_DELAYS[index % TITLE_DELAYS.length] / 1000),
+        },
+        t(DETAIL_TITLE_DELAY),
+      );
     const controls = controlsRef.current;
 
     if (controls) {
@@ -413,7 +405,7 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
         controls.querySelectorAll<HTMLElement>("[data-split-meta]"),
       );
 
-      tl.set(controls, { autoAlpha: 1 }, t(0.19));
+      detailText.set(controls, { autoAlpha: 1 }, t(DETAIL_META_DELAY));
 
       // METADATA — MASKED TEXT REVEAL
 
@@ -421,7 +413,7 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
         yPercent: 110,
       });
 
-      tl.to(
+      detailText.to(
         meta,
         {
           yPercent: 0,
@@ -429,12 +421,102 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
           ease: "power3.out",
           stagger: (index: number) => t(Math.floor(index / 3) * 0.075),
         },
-        t(0.19),
+        t(DETAIL_META_DELAY),
+      );
+    }
+    tl.add(detailText, t(GALLERY_START + MAX_BEND_WAIT_MS / 1000 + 0.1));
+
+    // Keep the backdrop and panel independent of image loading.
+    // The text follows the actual start of the gallery reveal.
+    const bendImage = panel?.querySelector<HTMLElement>("[data-bend-status]");
+    let galleryFrame = 0;
+    let galleryStarted = false;
+
+    const revealGallery = (baseStart: number) => {
+      if (galleryStarted || timelineRef.current !== tl) return;
+      galleryStarted = true;
+
+      // Reposition the nested text timeline without touching gallery timing.
+      tl.add(detailText, baseStart);
+
+      panel
+        ?.querySelectorAll<HTMLElement>("[data-split-gallery-image]")
+        .forEach((image) => {
+          const index = Number(image.dataset.splitGalleryImage);
+          const start =
+            baseStart +
+            t(GALLERY_DURATION * Math.min(index, 3) * IMAGE_FADE_STAGGER);
+          const duration = t(GALLERY_DURATION * IMAGE_FADE_DURATION);
+
+          tl.to(
+            image,
+            {
+              opacity: 1,
+              duration,
+              ease: imageFadeEase,
+              clearProps: "opacity",
+            },
+            start,
+          );
+
+          tl.to(
+            image,
+            {
+              scale: 1,
+              duration,
+              ease: "power2.out",
+              clearProps: "transform",
+            },
+            start,
+          );
+        });
+    };
+
+    if (instant || !bendImage || bendImage.dataset.bendStatus !== "pending") {
+      revealGallery(t(GALLERY_START));
+    } else {
+      tl.call(
+        () => {
+          const deadline = performance.now() + MAX_BEND_WAIT_MS;
+
+          const waitForBend = () => {
+            galleryFrame = 0;
+
+            if (
+              timelineRef.current !== tl ||
+              phaseRef.current !== "opening" ||
+              closing.current
+            ) {
+              return;
+            }
+
+            if (
+              bendImage.dataset.bendStatus === "pending" &&
+              performance.now() < deadline
+            ) {
+              galleryFrame = requestAnimationFrame(waitForBend);
+              return;
+            }
+
+            // A slow request or unsupported WebGL must not block the gallery.
+            // The DOM image stays visible and will never be replaced mid-reveal.
+            if (bendImage.dataset.bendStatus === "pending") {
+              bendImage.dataset.bendStatus = "fallback";
+            }
+
+            revealGallery(Math.max(GALLERY_START, tl.time()));
+          };
+
+          waitForBend();
+        },
+        [],
+        GALLERY_START,
       );
     }
     tl.play();
 
     return () => {
+      if (galleryFrame) cancelAnimationFrame(galleryFrame);
       if (timelineRef.current === tl) tl.kill();
     };
   }, [selected, updatePhase]);
@@ -584,18 +666,19 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
         <div
           data-selected-work-label
           className="
-    pointer-events-none
-    absolute
-    -left-[7px]
-    top-[calc(71%_-_108px)]
-    md:top-[calc(71%_-_125px)]
-    -translate-y-full
-    whitespace-nowrap
-    text-[clamp(14px,1.3vw,22px)]
-    font-semibold
-    leading-none
-    tracking-[-0.035em]
-  "
+  pointer-events-none
+  absolute
+  -left-[7px]
+  top-[calc(71%_-_108px)]
+  md:top-[calc(71%_-_133px)]
+  -translate-y-full
+  whitespace-nowrap
+  text-[clamp(14px,1.3vw,22px)]
+  font-semibold
+  leading-none
+  hidden
+  tracking-[-0.035em]
+"
         >
           Selected work
         </div>
@@ -638,7 +721,7 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
               {/* Inner wrapper: HomeReveal can still animate the outer Canvas container. */}
               <div
                 data-split-home-card={index}
-                className="h-full w-full transition-[filter] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
+                className="relative h-full w-full transition-[filter] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
                 style={{
                   filter: dimmed ? "blur(1px) brightness(0.85)" : "none",
                   transitionDuration: phase === "home" ? "400ms" : "0ms",
@@ -676,6 +759,76 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
                     closing={closing}
                   />
                 </Canvas>
+
+                <div
+                  ref={(node) => {
+                    if (node) {
+                      titleNodes.current.set(index, node);
+                    } else {
+                      titleNodes.current.delete(index);
+                    }
+                  }}
+                  className="
+                    pointer-events-none
+                    absolute
+                    z-10
+                    hidden
+                    md:block
+                    w-max
+                    whitespace-nowrap
+                    text-[clamp(14px,0.95vw,18px)]
+                    font-[550]
+                    leading-none
+                    tracking-[-0.025em]
+                  "
+                  style={{
+                    visibility: "hidden",
+                    color: "var(--foreground)",
+                  }}
+                >
+                  {/* PROJECT NUMBER */}
+                  <span
+                    className="block w-fit"
+                    style={{
+                      transform: "translateY(calc(-100% - 9px))",
+                    }}
+                  >
+                    Proj. {index + 1}{" "}
+                  </span>
+
+                  {/* PROJECT TITLE */}
+                  <div
+                    className="absolute w-max overflow-hidden"
+                    style={{
+                      left: "var(--project-title-x, 0px)",
+                      top: "var(--project-title-y, 0px)",
+                      transform: "translateY(10px)",
+                    }}
+                  >
+                    <span
+                      className={`
+                        block py-[0.08em]
+                        transition-[transform,translate,opacity]
+                        duration-[420ms]
+                        ease-[cubic-bezier(0.22,1,0.36,1)]
+                        motion-reduce:transition-none
+                        [@media(hover:none)]:translate-y-0
+                        [@media(hover:none)]:opacity-100
+                        ${
+                          hovered === `cover-${index}`
+                            ? "translate-y-0 opacity-100 delay-0"
+                            : `translate-y-full opacity-0 ${
+                                phase === "opening" && selected === index
+                                  ? "delay-[220ms]"
+                                  : "delay-0"
+                              }`
+                        }
+                      `}
+                    >
+                      {project.title}
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
           );
@@ -878,6 +1031,7 @@ export default function SelectedWork({ projects }: { projects: Project[] }) {
             key={`panel-${activeProject.slug}`}
             project={activeProject}
             panelRef={panelRef}
+            opening={phase === "opening"}
           />
         </div>
       )}

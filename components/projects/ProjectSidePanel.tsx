@@ -1,18 +1,25 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+
 import Lenis from "lenis";
 import type { Project } from "@/sanity/getProjects";
+import ProjectGalleryBend from "./ProjectGalleryBend";
 
 export default function ProjectSidePanel({
   project,
   panelRef,
+  opening = false,
 }: {
   project: Project;
   panelRef: RefObject<HTMLElement | null>;
+  opening?: boolean;
 }) {
   const scroll = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
+
+  const animateCover = useRef(opening).current;
+
   const sources = project.images.slice(1).filter(Boolean);
   const infinite = sources.length > 0;
 
@@ -51,6 +58,7 @@ export default function ProjectSidePanel({
       lerp,
       overscroll: false,
       infinite,
+
       virtualScroll: ({ event }) => {
         if (reducedMotion.matches) return false;
         if (event instanceof WheelEvent && event.ctrlKey) return false;
@@ -59,7 +67,6 @@ export default function ProjectSidePanel({
     });
 
     const onWheel = (event: WheelEvent) => {
-      // Keep the optional information panel independently scrollable.
       if (
         event.target instanceof Element &&
         event.target.closest("[data-project-info-panel]")
@@ -67,11 +74,18 @@ export default function ProjectSidePanel({
         return;
       }
 
-      if (event.target instanceof Node && wrapper.contains(event.target))
+      if (event.target instanceof Node && wrapper.contains(event.target)) {
         return;
+      }
 
-      if (event.ctrlKey || event.shiftKey || !event.deltaY || !event.cancelable)
+      if (
+        event.ctrlKey ||
+        event.shiftKey ||
+        !event.deltaY ||
+        !event.cancelable
+      ) {
         return;
+      }
 
       if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
 
@@ -109,8 +123,11 @@ export default function ProjectSidePanel({
       data-project-split-panel
       data-lenis-prevent
       className="
-        fixed inset-x-4 top-20 bottom-[5.5rem] overflow-hidden
-        md:inset-x-0 md:mx-auto md:top-[8svh] md:bottom-[8svh]
+        fixed inset-x-4 top-20 bottom-[5.5rem]
+        overflow-hidden
+
+        md:inset-x-0 md:mx-auto
+        md:top-[8svh] md:bottom-[8svh]
         md:w-[min(70vw,126svh)]
       "
       style={{
@@ -125,7 +142,14 @@ export default function ProjectSidePanel({
         ref={scroll}
         tabIndex={0}
         aria-label="Project content"
-        className="absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="
+          absolute inset-0
+          overflow-x-hidden overflow-y-auto
+          overscroll-contain
+          outline-none
+          [scrollbar-width:none]
+          [&::-webkit-scrollbar]:hidden
+        "
         style={{
           overflowY: "auto",
           scrollBehavior: "auto",
@@ -162,28 +186,62 @@ export default function ProjectSidePanel({
                     : undefined
                 }
               >
-                {sources.map((src, index) => (
-                  <div
-                    key={`${src}-${index}`}
-                    className="flex w-full shrink-0 items-center justify-center overflow-hidden pb-5"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      data-split-gallery-image={index}
-                      src={src}
-                      alt={
-                        cycle === 0
-                          ? `${project.title} — project image ${index + 2}`
-                          : ""
-                      }
-                      loading={index < 2 ? "eager" : "lazy"}
-                      decoding="async"
-                      draggable={false}
-                      className="block h-auto w-full select-none"
-                      style={{ aspectRatio: "auto 3 / 2" }}
-                    />
-                  </div>
-                ))}
+                {sources.map((src, index) => {
+                  const bend = animateCover && cycle === 0 && index === 0;
+
+                  return (
+                    <div
+                      key={`${src}-${index}`}
+                      className="
+                        flex w-full shrink-0
+                        items-center justify-center
+                        overflow-hidden pb-5
+                      "
+                    >
+                      <div
+                        data-split-gallery-image={index}
+                        data-bend-status={bend ? "pending" : undefined}
+                        className="relative w-full"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          crossOrigin={index === 0 ? "anonymous" : undefined}
+                          src={src}
+                          alt={
+                            cycle === 0
+                              ? `${project.title} — project image ${index + 2}`
+                              : ""
+                          }
+                          loading={
+                            index < 2 || index >= sources.length - 2
+                              ? "eager"
+                              : "lazy"
+                          }
+                          fetchPriority={index === 0 ? "high" : undefined}
+                          decoding="async"
+                          draggable={false}
+                          className="block h-auto w-full select-none"
+                          style={{ aspectRatio: "auto 3 / 2" }}
+                          onError={(event) => {
+                            // If an image host refuses CORS, retry as an ordinary
+                            // DOM image instead of leaving an empty first slide.
+                            const node = event.currentTarget;
+                            if (node.crossOrigin !== null) {
+                              if (bend && node.parentElement) {
+                                node.parentElement.dataset.bendStatus =
+                                  "fallback";
+                              }
+                              node.removeAttribute("crossorigin");
+                              node.src = src;
+                            }
+                          }}
+                        />
+
+                        {bend && <ProjectGalleryBend src={src} />}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           ))}

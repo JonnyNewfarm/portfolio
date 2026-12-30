@@ -1,7 +1,7 @@
 "use client";
 
 import gsap from "gsap";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 
 type CursorMode = "close-project" | "scroll" | "square";
 type Props = {
@@ -34,8 +34,8 @@ export default function SplitProjectCursor({
   const kineticRef = useRef<HTMLDivElement>(null);
   const pressRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLSpanElement>(null);
-
-  const [mode, setMode] = useState<CursorMode>("square");
+  const labelRef = useRef<HTMLSpanElement>(null);
+  const squareRef = useRef<HTMLSpanElement>(null);
 
   const refreshRef = useRef<(() => void) | null>(null);
 
@@ -47,36 +47,14 @@ export default function SplitProjectCursor({
   }, [disabled]);
 
   useEffect(() => {
-    const text = textRef.current;
-    if (!text) return;
-
-    gsap.fromTo(
-      text,
-      {
-        y: 7,
-        autoAlpha: 0,
-      },
-      {
-        y: 0,
-        autoAlpha: 1,
-        duration: 0.42,
-        ease: "expo.out",
-        overwrite: true,
-      },
-    );
-
-    return () => {
-      gsap.killTweensOf(text);
-    };
-  }, [mode]);
-
-  useEffect(() => {
     const cursor = cursorRef.current;
     const kinetic = kineticRef.current;
     const press = pressRef.current;
     const text = textRef.current;
+    const label = labelRef.current;
+    const square = squareRef.current;
 
-    if (!cursor || !kinetic || !press || !text) return;
+    if (!cursor || !kinetic || !press || !text || !label || !square) return;
 
     const media = window.matchMedia("(hover: hover) and (pointer: fine)");
 
@@ -100,6 +78,7 @@ export default function SplitProjectCursor({
     let tilt = 0;
     let spacing = 0;
     let animationFrame = 0;
+    let refreshFrame = 0;
     let previousFrameTime = 0;
 
     let currentMode: CursorMode | null = null;
@@ -111,34 +90,76 @@ export default function SplitProjectCursor({
       mode: CursorMode;
     } | null = null;
 
-    const findMode = (x: number, y: number): CursorMode => {
+    const findMode = (x: number, y: number): CursorMode | null => {
+      const panel = latest.current.panelRef.current;
+      const rect = panel?.getBoundingClientRect();
+
+      // Visibility and opacity do not affect the final gallery hit area.
+      // If it has not mounted/measured yet, do not guess RETURN.
+      if (!rect || rect.width <= 0 || rect.height <= 0) return null;
+
       const hit = document.elementFromPoint(x, y);
       if (
-        hit?.closest(
+        hit?.closest("[data-split-blur-dialog]") &&
+        hit.closest(
           "a,button,input,textarea,select,[role='button'],[data-project-info-panel]",
         )
       ) {
         return "square";
       }
-      const inside = (element: HTMLElement | null) => {
-        if (!element) return false;
-        const rect = element.getBoundingClientRect();
-        return (
-          x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
-        );
-      };
-      if (inside(latest.current.panelRef.current)) return "scroll";
-      if (inside(latest.current.coverRef.current)) return "close-project";
+
+      if (
+        x >= rect.left &&
+        x <= rect.right &&
+        y >= rect.top &&
+        y <= rect.bottom
+      ) {
+        return "scroll";
+      }
+
       return "close-project";
     };
 
-    const updateMode = (x: number, y: number) => {
+    const updateMode = (x: number, y: number): boolean => {
       const next = findMode(x, y);
-
-      if (next === currentMode) return;
+      if (next === null) return false;
+      if (next === currentMode) return true;
 
       currentMode = next;
-      setMode(next);
+
+      // Commit the label synchronously before revealing the cursor.
+      // The previous project label must never appear for a frame.
+      label.textContent = LABELS[next];
+      label.style.display = next === "square" ? "none" : "block";
+      square.style.display = next === "square" ? "block" : "none";
+
+      gsap.fromTo(
+        text,
+        { y: reducedMotion ? 0 : 7, autoAlpha: 0 },
+        {
+          y: 0,
+          autoAlpha: 1,
+          duration: reducedMotion ? 0 : 0.42,
+          ease: "expo.out",
+          overwrite: true,
+        },
+      );
+
+      return true;
+    };
+
+    const cancelRefresh = () => {
+      if (refreshFrame) window.cancelAnimationFrame(refreshFrame);
+      refreshFrame = 0;
+    };
+
+    const queueRefresh = () => {
+      if (refreshFrame || latest.current.disabled) return;
+
+      refreshFrame = window.requestAnimationFrame(() => {
+        refreshFrame = 0;
+        refreshRef.current?.();
+      });
     };
 
     const positionCursor = (x: number, y: number) => {
@@ -224,6 +245,7 @@ export default function SplitProjectCursor({
     };
 
     const hide = () => {
+      cancelRefresh();
       if (!visible) return;
 
       visible = false;
@@ -256,8 +278,12 @@ export default function SplitProjectCursor({
         animationFrame = window.requestAnimationFrame(animateCursor);
       }
 
-      updateMode(x, y);
-      show();
+      if (updateMode(x, y)) {
+        cancelRefresh();
+        show();
+      } else {
+        queueRefresh();
+      }
     };
 
     const onPointerMove = (e: PointerEvent) => {
@@ -280,11 +306,14 @@ export default function SplitProjectCursor({
 
       updatePosition(e.clientX, e.clientY);
 
+      const nextMode = findMode(e.clientX, e.clientY);
+      if (nextMode === null) return;
+
       downPosition = {
         id: e.pointerId,
         x: e.clientX,
         y: e.clientY,
-        mode: findMode(e.clientX, e.clientY),
+        mode: nextMode,
       };
 
       gsap.to(press, {
@@ -347,22 +376,31 @@ export default function SplitProjectCursor({
     };
 
     refreshRef.current = () => {
+      if (latest.current.disabled) {
+        currentMode = null;
+        downPosition = null;
+        hide();
+        return;
+      }
+
       if (!initialized) return;
 
-      updateMode(targetX, targetY);
-
-      if (latest.current.disabled) {
-        hide();
-      } else {
-        currentX = targetX;
-        currentY = targetY;
-        positionCursor(currentX, currentY);
-        tilt = 0;
-        spacing = 0;
-        kinetic.style.transform = "rotate(0deg)";
-        text.style.letterSpacing = `${BASE_SPACING_EM}em`;
-        show();
+      if (!updateMode(targetX, targetY)) {
+        queueRefresh();
+        return;
       }
+
+      cancelRefresh();
+
+      currentX = targetX;
+      currentY = targetY;
+      positionCursor(currentX, currentY);
+      tilt = 0;
+      spacing = 0;
+      kinetic.style.transform = "rotate(0deg)";
+      text.style.letterSpacing = `${BASE_SPACING_EM}em`;
+
+      show();
     };
 
     window.addEventListener("pointermove", onPointerMove, true);
@@ -379,6 +417,7 @@ export default function SplitProjectCursor({
 
     return () => {
       refreshRef.current = null;
+      cancelRefresh();
       window.cancelAnimationFrame(animationFrame);
 
       window.removeEventListener("pointermove", onPointerMove, true);
@@ -395,6 +434,7 @@ export default function SplitProjectCursor({
 
       gsap.killTweensOf(cursor);
       gsap.killTweensOf(press);
+      gsap.killTweensOf(text);
 
       html.classList.remove("portfolio-cursor-active");
     };
@@ -435,11 +475,11 @@ export default function SplitProjectCursor({
                 ref={textRef}
                 className="block whitespace-nowrap font-sans text-[14px] font-semibold uppercase leading-none tracking-[0.11em] text-white will-change-transform"
               >
-                {mode === "square" ? (
-                  <span className="block h-[11px] w-[11px] bg-white" />
-                ) : (
-                  LABELS[mode]
-                )}
+                <span
+                  ref={squareRef}
+                  className="block h-[11px] w-[11px] bg-white"
+                />
+                <span ref={labelRef} style={{ display: "none" }} />
               </span>
             </div>
           </div>
