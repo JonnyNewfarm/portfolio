@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from "framer-motion";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
+const THINKING_DELAYS = [100, 210, 35, 0, 155, 65, 115, 240, 80, 190, 40];
 const DESIGN_DELAYS = [100, 210, 35, 0, 155, 65];
 const AND_DELAYS = [140, 40, 190];
 const SYNTAX_DELAYS = [155, 45, 210, 80, 0, 125];
@@ -24,14 +25,9 @@ function RevealWord({
     <span
       aria-hidden="true"
       className="
-        block
-        shrink-0
-        overflow-hidden
-        whitespace-nowrap
-        -my-[0.08em]
-        py-[0.08em]
-        pr-[0.06em]
-        -mr-[0.06em]
+        block shrink-0 overflow-hidden whitespace-nowrap
+        -my-[0.08em] py-[0.08em]
+        pr-[0.06em] -mr-[0.06em]
       "
     >
       {word.split("").map((letter, index) => (
@@ -46,7 +42,7 @@ function RevealWord({
           }}
           className="inline-block"
         >
-          {letter}
+          {letter === " " ? "\u00a0" : letter}
         </motion.span>
       ))}
     </span>
@@ -87,11 +83,17 @@ export default function ServicesTitleHero() {
         pb-5
 
         md:px-[20px]
-        md:pt-[clamp(160px,24svh,250px)]
+        md:pt-[clamp(140px,17svh,190px)]
         md:pb-[20px]
       "
     >
-      <div className="[container-type:inline-size]">
+      <div
+        className="
+          relative
+          [container-type:inline-size]
+          md:mt-auto
+        "
+      >
         <h1
           className="
             w-full
@@ -109,7 +111,9 @@ export default function ServicesTitleHero() {
         >
           <span className="sr-only md:hidden">Design, syntax and motion.</span>
 
-          <span className="sr-only hidden md:block">Design and syntax</span>
+          <span className="sr-only hidden md:block">
+            Thinking in design and syntax.
+          </span>
 
           {/* MOBILE */}
 
@@ -141,90 +145,112 @@ export default function ServicesTitleHero() {
             ))}
           </span>
 
-          {/* DESKTOP */}
+          {/* DESKTOP — DESIGN + VIDEO + AND / SYNTAX */}
 
-          <span className="hidden md:block">
-            {/* DESIGN — VIDEO — AND */}
+          <span
+            aria-hidden="true"
+            className="
+              hidden
+              -ml-[0.05em]
+              grid-cols-[max-content_14.25cqw_max-content]
+              items-center
+              justify-between
+              gap-x-[0.8cqw]
+              gap-y-0
+              whitespace-nowrap
+              md:grid
+            "
+          >
+            {/* FIRST LINE — THINKING IN */}
 
             <span
               className="
-                flex
-                -ml-[0.05em]
-                items-center
-                gap-[0.8cqw]
-                whitespace-nowrap
+                col-start-1
+                col-span-3
+                row-start-1
+                block
+                w-fit
+                ml-[0.725cqw]
+                text-[8cqw]
+                tracking-[-0.025em]
               "
             >
-              {/* DESIGN */}
-
-              <span className="block w-fit shrink-0">
-                <RevealWord
-                  word="DESIGN"
-                  delays={DESIGN_DELAYS}
-                  reducedMotion={reducedMotion}
-                />
-              </span>
-
-              {/* VIDEO */}
-
-              <span
-                aria-hidden="true"
-                className="
-                  relative
-                  block
-                  h-[1cap]
-                  min-w-0
-                  flex-1
-                  overflow-hidden
-                "
-              >
-                <motion.span
-                  initial={reducedMotion ? false : { y: "105%" }}
-                  animate={{ y: "0%" }}
-                  transition={{
-                    duration: reducedMotion ? 0 : 1.15,
-                    delay: reducedMotion ? 0 : 0.32,
-                    ease: EASE,
-                  }}
-                  className="relative block h-full w-full"
-                >
-                  {isDesktop && (
-                    <video
-                      src="/car-over-tiny.mp4"
-                      autoPlay={!reducedMotion}
-                      muted
-                      loop
-                      playsInline
-                      poster="/city-poster.jpg"
-                      preload="auto"
-                      disablePictureInPicture
-                      className="
-                        pointer-events-none
-                        absolute
-                        inset-0
-                        h-full
-                        w-full
-                        object-cover
-                      "
-                    />
-                  )}
-                </motion.span>
-              </span>
-
-              {/* AND */}
-
-              <span className="block shrink-0">
-                <RevealWord
-                  word="AND"
-                  delays={AND_DELAYS}
-                  reducedMotion={reducedMotion}
-                />
-              </span>
+              <RevealWord
+                word="THINKING IN"
+                delays={THINKING_DELAYS}
+                reducedMotion={reducedMotion}
+              />
             </span>
 
-            {/* SYNTAX */}
+            {/* SECOND LINE — DESIGN */}
 
-            <span className="relative ml-[25%] block">
+            <span className="col-start-1 row-start-2 block">
+              <RevealWord
+                word="DESIGN"
+                delays={DESIGN_DELAYS}
+                reducedMotion={reducedMotion}
+              />
+            </span>
+
+            {/* VIDEO */}
+
+            <span
+              className="
+                relative
+                col-start-2
+                row-start-2
+                block
+                h-[1cap]
+                w-full
+                overflow-hidden
+              "
+            >
+              <motion.span
+                initial={reducedMotion ? false : { y: "105%" }}
+                animate={{ y: "0%" }}
+                transition={{
+                  duration: reducedMotion ? 0 : 1.15,
+                  delay: reducedMotion ? 0 : 0.32,
+                  ease: EASE,
+                }}
+                className="relative block h-full w-full"
+              >
+                {isDesktop && (
+                  <video
+                    src="/car-over-tiny.mp4"
+                    autoPlay={!reducedMotion}
+                    muted
+                    loop
+                    playsInline
+                    poster="/city-poster.jpg"
+                    preload="auto"
+                    disablePictureInPicture
+                    className="
+                      pointer-events-none
+                      absolute
+                      inset-0
+                      h-full
+                      w-full
+                      object-cover
+                    "
+                  />
+                )}
+              </motion.span>
+            </span>
+
+            {/* AND */}
+
+            <span className="col-start-3 row-start-2 block">
+              <RevealWord
+                word="AND"
+                delays={AND_DELAYS}
+                reducedMotion={reducedMotion}
+              />
+            </span>
+
+            {/* BOTTOM LINE — SYNTAX */}
+
+            <span className="col-span-3 col-start-1 row-start-3 ml-[25%] block w-fit">
               <RevealWord
                 word="SYNTAX"
                 delays={SYNTAX_DELAYS}
@@ -233,37 +259,21 @@ export default function ServicesTitleHero() {
             </span>
           </span>
         </h1>
-      </div>
 
-      {/* BOTTOM INFORMATION */}
-
-      <div
-        className="
-          mt-auto
-          grid
-          w-full
-          grid-cols-6
-          gap-x-3
-          pt-16
-
-          text-[16px]
-          font-medium
-          leading-[1.05]
-          tracking-[-0.035em]
-
-          md:grid-cols-12
-          md:gap-x-5
-          md:text-[clamp(18px,1.25vw,22px)]
-        "
-      >
-        {/* SCROLL INTRO */}
+        {/* DESKTOP INTRO */}
 
         <div
           className="
-            col-start-1
-            col-span-6
-
-            md:col-span-4
+            absolute
+            left-0
+            bottom-[0.1em]
+            hidden
+            whitespace-nowrap
+            font-medium
+            text-[clamp(18px,1.25vw,22px)]
+            leading-[1.05]
+            tracking-[-0.035em]
+            md:block
           "
         >
           {["A closer look", "at what I do"].map((line, index) => (
@@ -284,17 +294,21 @@ export default function ServicesTitleHero() {
           ))}
         </div>
 
-        {/* DESIGNER INFORMATION */}
+        {/* DESKTOP SCROLL INDICATOR */}
 
         <div
           className="
+            absolute
+            right-0
+            bottom-[0.1em]
             hidden
             overflow-hidden
-
-            md:col-start-5
-            md:col-span-5
+            whitespace-nowrap
+            font-medium
+            text-[clamp(18px,1.25vw,22px)]
+            leading-[1.05]
+            tracking-[-0.035em]
             md:block
-            md:self-end
           "
         >
           <motion.span
@@ -302,13 +316,60 @@ export default function ServicesTitleHero() {
             animate={{ y: "0%" }}
             transition={{
               duration: reducedMotion ? 0 : 0.9,
-              delay: reducedMotion ? 0 : 0.53,
+              delay: reducedMotion ? 0 : 0.61,
               ease: EASE,
             }}
             className="block"
           >
-            Independent designer & dev
+            Scroll ↓
           </motion.span>
+        </div>
+      </div>
+
+      {/* MOBILE INFORMATION */}
+
+      <div
+        className="
+          mt-auto
+          grid
+          w-full
+          grid-cols-6
+          gap-x-3
+          pt-16
+
+          text-[16px]
+          font-medium
+          leading-[1.05]
+          tracking-[-0.035em]
+
+          md:hidden
+        "
+      >
+        {/* SCROLL INTRO */}
+
+        <div
+          className="
+            col-start-1
+            col-span-6
+            md:col-span-4
+          "
+        >
+          {["A closer look", "at what I do"].map((line, index) => (
+            <div key={line} className="overflow-hidden">
+              <motion.span
+                initial={reducedMotion ? false : { y: "110%" }}
+                animate={{ y: "0%" }}
+                transition={{
+                  duration: reducedMotion ? 0 : 0.9,
+                  delay: reducedMotion ? 0 : 0.45 + index * 0.08,
+                  ease: EASE,
+                }}
+                className="block"
+              >
+                {line}
+              </motion.span>
+            </div>
+          ))}
         </div>
       </div>
     </section>
